@@ -36,4 +36,15 @@ struct Material {
   }
 };
 
+struct Light {
+  std::string identifier; // instance identifier
+  GL::Uniform<glm::vec3> position, ambient, diffuse, specular;
+
+  void UpdateNames() {
+    position.identifier  = identifier + '.' + std::string(Identifier(^^position));
+    ambient.identifier    = identifier + '.' + std::string(Identifier(^^ambient));
+    diffuse.identifier    = identifier + '.' + std::string(Identifier(^^diffuse));
+    specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
+  }
+};
 }

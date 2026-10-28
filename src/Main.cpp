@@ -85,41 +85,33 @@ int main() {
   GL::Constant<glm::mat4> Projection(GL::LOC::PROJECTION);
   GL::Constant<glm::mat4> Model(GL::LOC::MODEL);
 
-  GL::Uniform<glm::vec3> LightColor; 
-  LightColor.identifier = Identifier(^^LightColor);
-  Log::err(gShader.GetUniform(LightColor));
-  LightColor.value = glm::vec3(1.0f, 1.0f, 0.8f);
-
-  GL::Uniform<glm::vec3> LightPos; 
-  LightPos.identifier = Identifier(^^LightPos);
-  Log::err(gShader.GetUniform(LightPos));
-  LightPos.value = glm::vec3(3.0f, 2.0f, 0.0f);
-
   GL::Uniform<glm::vec3> ViewPos; 
   ViewPos.identifier = Identifier(^^ViewPos);
   Log::err(gShader.GetUniform(ViewPos));
 
-  GL::Uniform<float> AmbientLight;
-  AmbientLight.identifier = Identifier(^^AmbientLight);
-  Log::err(gShader.GetUniform(AmbientLight));
+  GL::Material material;
+  material.identifier = Identifier(^^material);
+  material.UpdateNames();
+  material.shininess.value = 64.0f;
+  material.diffuse.value = glm::vec3(1.0f);
+  material.specular.value = glm::vec3(1.0f);
+  material.ambient.value = glm::vec3(1.0f);
+  Log::err(gShader.GetUniform(material));
 
-  GL::Material BlockM;
-  BlockM.identifier = Identifier(^^BlockM);
-  BlockM.UpdateNames();
-  BlockM.shininess.value = 256.0f;
-  BlockM.diffuse.value = glm::vec3(10.0f);
-  BlockM.specular.value = glm::vec3(10.0f);
-  BlockM.ambient.value = glm::vec3(10.0f);
-  std::cout << BlockM.identifier << "\n";
-  std::cout << BlockM.ambient.identifier << " - " << BlockM.ambient.value.x  << "\n";
-  std::cout << BlockM.diffuse.identifier << " - " << BlockM.diffuse.value.x  << "\n";
-  std::cout << BlockM.specular.identifier << " - " << BlockM.specular.value.x << "\n";
-  std::cout << BlockM.shininess.identifier << " - " << BlockM.shininess.value << "\n";
-  Log::err(gShader.GetUniform(BlockM));
+  GL::Light light;
+  light.identifier = Identifier(^^light);
+  light.UpdateNames();
+  light.ambient.value = glm::vec3(0.4f);
+  light.diffuse.value = glm::vec3(0.7f, 1.0f, 0.1f);
+  light.specular.value = glm::vec3(0.01f);
+  Log::err(gShader.GetUniform(light));
 
+  std::cout << material.specular.identifier << std::endl;
   glEnable(GL_DEPTH_TEST);
   glClearColor(0.1f, 0.1f, 0.6f, 1.0f);
   WND::Loop([&](){
+    light.diffuse.value = glm::vec3(sin(glfwGetTime()), cos(glfwGetTime()), tan(glfwGetTime() * 100));
+    light.diffuse.value = glm::vec3(cos(glfwGetTime()), tan(glfwGetTime()), sin(glfwGetTime()));
     // Essential
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     Input();
@@ -137,7 +129,6 @@ int main() {
     gShader.Use();
     Sky.Bind();
     Sky.Activate();
-    AmbientLight.value = 0.5f;
     Model.value = glm::mat4(1.0f);
     Model.value = glm::rotate(Model.value, (float)glm::radians(glfwGetTime()), glm::vec3(1.0f));
     Model.value = glm::scale(Model.value, glm::vec3(200.0f));
@@ -146,7 +137,6 @@ int main() {
     Log::err(gShader.SetUniform(View));
     Log::err(gShader.SetUniform(Projection));
     Log::err(gShader.SetUniform(Model));
-    Log::err(gShader.SetUniform(AmbientLight));
     glDrawArrays(GL_TRIANGLES, 0, 36);
     Sky.Unbind();
     
@@ -155,15 +145,12 @@ int main() {
     Block.Bind();
     Block.Activate();
     TexSlot.value = Block.Slot();
-    AmbientLight.value = 0.45f;
     Log::err(gShader.SetUniform(TexSlot));
     Log::err(gShader.SetUniform(View));
     Log::err(gShader.SetUniform(Projection));
-    Log::err(gShader.SetUniform(LightPos));
-    Log::err(gShader.SetUniform(LightColor));
     Log::err(gShader.SetUniform(ViewPos));
-    Log::err(gShader.SetUniform(AmbientLight));
-    Log::err(gShader.SetUniform(BlockM));
+    Log::err(gShader.SetUniform(material));
+    Log::err(gShader.SetUniform(light));
     
     for(int i = -5; i < 5; i++) {
     for (int j = -5; j < 5; j++) {
@@ -180,8 +167,8 @@ int main() {
     Light.Bind();
     Light.Activate();
     Model.value = glm::mat4(1.0f);
-    LightPos.value = glm::vec3(sin(glfwGetTime()) * 2.0f, cos(glfwGetTime()) + 1.5f, cos(glfwGetTime()) * 2.0f);
-    Model.value = glm::translate(Model.value, LightPos.value);
+    light.position.value = glm::vec3(sin(glfwGetTime()) * 2.0f, cos(glfwGetTime()) + 1.5f, cos(glfwGetTime()) * 2.0f);
+    Model.value = glm::translate(Model.value, light.position.value);
     Model.value = glm::rotate(Model.value, (float)-glfwGetTime(), glm::vec3(0.0f, 1.0f, 0.5f));
     Model.value = glm::scale(Model.value, glm::vec3(0.5f));
     TexSlot.value = Light.Slot();

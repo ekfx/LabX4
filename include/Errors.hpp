@@ -24,6 +24,8 @@ enum class ERR : std::uint16_t
   NOT_SUPPORTED_UNIFORM_TYPE      = 0x0035,
   MATERIAL_NOT_FOUND_TO_GET       = 0x0036,
   MATERIAL_NOT_FOUND_TO_SET       = 0x0037,
+  LIGHT_NOT_FOUND_TO_GET          = 0x0038,
+  LIGHT_NOT_FOUND_TO_SET          = 0x0039,
 
   // Window
   FAILED_CREATE_WINDOW            = 0x0040,

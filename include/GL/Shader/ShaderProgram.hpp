@@ -18,7 +18,10 @@ template<class T>
 concept GPU_DATA = 
     requires(T t) { {t.location}; {t.value}; } 
     ||
-    requires(T t) { {t.identifier}; {t.ambient}; {t.diffuse}; {t.specular}; {t.shininess}; };
+    requires(T t) { {t.identifier}; {t.ambient}; {t.diffuse}; {t.specular}; {t.shininess}; }
+    ||
+    requires(T t) { {t.identifier}; {t.ambient}; {t.diffuse}; {t.specular}; {t.position}; };
+
 
 namespace GL {
 
@@ -89,7 +92,18 @@ void Shader::Detach(GLuint ids) {
 
 template<GPU_DATA T>
 inline ERR Shader::SetUniform(const T& data) {
-  if constexpr (std::is_same_v<T, GL::Material>) {
+  if constexpr (std::is_same_v<T, GL::Light>) {
+    if (SetUniform(data.position) != ERR::SUCCESS  ||
+        SetUniform(data.ambient)    != ERR::SUCCESS ||
+        SetUniform(data.diffuse)    != ERR::SUCCESS ||
+        SetUniform(data.specular)   != ERR::SUCCESS) 
+    { 
+      return ERR::LIGHT_NOT_FOUND_TO_SET; 
+    } else {
+      return ERR::SUCCESS;
+    }
+
+  } else if constexpr (std::is_same_v<T, GL::Material>) {
     if (SetUniform(data.ambient)    != ERR::SUCCESS ||
         SetUniform(data.diffuse)    != ERR::SUCCESS ||
         SetUniform(data.specular)   != ERR::SUCCESS ||
@@ -152,13 +166,17 @@ inline ERR Shader::SetUniform(const T& data) {
 
 template<GPU_DATA T>
 inline ERR Shader::GetUniform(T& data) {
-  if constexpr (std::is_same_v<T, GL::Material>) {
-    std::cout << (int)ERR::UNIFORM_NOT_FOUND_TO_GET << std::endl;
-    std::cout << (int)GetUniform(data.ambient) << 1 <<    data.ambient.identifier << std::endl;
-    std::cout << (int)GetUniform(data.diffuse) << 2 <<    data.diffuse.identifier << std::endl;
-    std::cout << (int)GetUniform(data.specular) << 3 <<   data.specular.identifier << std::endl;
-    std::cout << (int)GetUniform(data.shininess) << 4 <<  data.shininess.identifier << std::endl;
-    std::cout << "______________________________________________________\n";
+  if constexpr (std::is_same_v<T, GL::Light>) {
+    if (GetUniform(data.position) != ERR::SUCCESS ||
+        GetUniform(data.ambient)    != ERR::SUCCESS ||
+        GetUniform(data.diffuse)    != ERR::SUCCESS ||
+        GetUniform(data.specular)   != ERR::SUCCESS) 
+    { 
+      return ERR::LIGHT_NOT_FOUND_TO_SET; 
+    } else {
+      return ERR::SUCCESS;
+    }  
+  } else if constexpr (std::is_same_v<T, GL::Material>) {
 
     if (GetUniform(data.ambient)    != ERR::SUCCESS ||
         GetUniform(data.diffuse)    != ERR::SUCCESS ||
