@@ -58,4 +58,3 @@ mkdir build && cmake -S . && cmake -B build && cmake --build build && ./build/La
 
 # About Artificial Intelligence usage
 Yes, I used, but not to write the code, genereally I used to documentation, to good practices about architecture, some times to creative leisure. But never to rent my knowledge and reasoning, the only times I do that is when I have the problem, and for hours I couldn't resolve, and I let the AI help me, except by it, I always try to not use to write, create or think for me to create the code.
-# LabX4
