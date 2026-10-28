@@ -33,7 +33,7 @@ void main() {
   vec3 distance = vec3(d);
 
   // Ambient
-  vec3 ambient = light.ambient * material.ambient;
+  vec3 ambient = light.ambient * material.ambient * 0.1;
 
   // Diffuse
   float diffStrength = 1.0;
@@ -47,6 +47,7 @@ void main() {
   vec3 reflectDir = reflect(-lightDir, normal);
   vec3 specular = (pow(max(dot(viewDir, reflectDir), 0.0), material.shininess) * light.specular * specStrength) * material.specular;
 
-  vec3 fColor = max((specular + diffuse) - distance, 0.0) + ambient;
-  FragColor = texture(TexSlot, Tex) * vec4(fColor, 1.0);
+  vec3 fColor = ((max((specular + diffuse) - distance, 0.0) + ambient) - 0.5) * 1.5 + 0.5;
+  //FragColor = texture(TexSlot, Tex) * vec4(fColor, 1.0);
+  FragColor = vec4(fColor, 1.0);
 }

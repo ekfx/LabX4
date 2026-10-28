@@ -13,7 +13,9 @@ Camera Cam;
 
 int main() {
   WND::Create("LabX4", 800, 600);
-  glfwSwapInterval(1);
+  glfwWindowHint(GLFW_SAMPLES, 4);
+  glEnable(GL_MULTISAMPLE);
+  glfwSwapInterval(0);
   glfwSetInputMode(WND::Get(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
   GL::VertexArrayObject VAO;
@@ -92,7 +94,7 @@ int main() {
   GL::Material material;
   material.identifier = Identifier(^^material);
   material.UpdateNames();
-  material.shininess.value = 64.0f;
+  material.shininess.value = 128.0f;
   material.diffuse.value = glm::vec3(1.0f);
   material.specular.value = glm::vec3(1.0f);
   material.ambient.value = glm::vec3(1.0f);
@@ -101,17 +103,18 @@ int main() {
   GL::Light light;
   light.identifier = Identifier(^^light);
   light.UpdateNames();
-  light.ambient.value = glm::vec3(0.4f);
+  light.ambient.value = glm::vec3(0.1f);
   light.diffuse.value = glm::vec3(0.7f, 1.0f, 0.1f);
-  light.specular.value = glm::vec3(0.01f);
+  light.specular.value = glm::vec3(0.5f);
   Log::err(gShader.GetUniform(light));
 
-  std::cout << material.specular.identifier << std::endl;
   glEnable(GL_DEPTH_TEST);
-  glClearColor(0.1f, 0.1f, 0.6f, 1.0f);
+  glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
   WND::Loop([&](){
-    light.diffuse.value = glm::vec3(sin(glfwGetTime()), cos(glfwGetTime()), tan(glfwGetTime() * 100));
-    light.diffuse.value = glm::vec3(cos(glfwGetTime()), tan(glfwGetTime()), sin(glfwGetTime()));
+    light.ambient.value = glm::vec3(sin(glfwGetTime() * 0.25f), cos(glfwGetTime() * 0.45f), cos(glfwGetTime())) * 0.25f + 1.0f;
+    light.diffuse.value = glm::vec3(cos(glfwGetTime()), sin(glfwGetTime() * 1.8f), sin(glfwGetTime() * 0.1f)) * 0.5f + 1.0f;
+    light.ambient.value = glm::vec3(cos(glfwGetTime()), sin(glfwGetTime() * 1.8f), sin(glfwGetTime() * 0.1f)) * 0.25f + 1.0f;
+
     // Essential
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     Input();
@@ -122,7 +125,7 @@ int main() {
     Projection.value = Cam.GetProjection();
     Model.value = glm::mat4(1.0f);
     ViewPos.value = Cam.GetPosition();
-    //LightPos.value = ViewPos.value;
+    //light.position.value = ViewPos.value;
 
     // Render
     
@@ -137,7 +140,7 @@ int main() {
     Log::err(gShader.SetUniform(View));
     Log::err(gShader.SetUniform(Projection));
     Log::err(gShader.SetUniform(Model));
-    glDrawArrays(GL_TRIANGLES, 0, 36);
+    //glDrawArrays(GL_TRIANGLES, 0, 36);
     Sky.Unbind();
     
 
@@ -151,7 +154,7 @@ int main() {
     Log::err(gShader.SetUniform(ViewPos));
     Log::err(gShader.SetUniform(material));
     Log::err(gShader.SetUniform(light));
-    
+    /*    
     for(int i = -5; i < 5; i++) {
     for (int j = -5; j < 5; j++) {
         Model.value = glm::mat4(1.0f);
@@ -160,6 +163,12 @@ int main() {
         glDrawArrays(GL_TRIANGLES, 0, 36);
       }
     }
+    */
+    Model.value = glm::mat4(1.0f);
+    Model.value = glm::translate(Model.value, glm::vec3(0.0f));
+    Model.value = glm::scale(Model.value, glm::vec3(100.0f, 1.0f, 100.0f));
+    Log::err(gShader.SetUniform(Model));
+    glDrawArrays(GL_TRIANGLES, 0, 36);
      
     Block.Unbind();
 
@@ -167,7 +176,8 @@ int main() {
     Light.Bind();
     Light.Activate();
     Model.value = glm::mat4(1.0f);
-    light.position.value = glm::vec3(sin(glfwGetTime()) * 2.0f, cos(glfwGetTime()) + 1.5f, cos(glfwGetTime()) * 2.0f);
+    //light.position.value = glm::vec3(sin(glfwGetTime()) * 2.0f, cos(glfwGetTime()), cos(glfwGetTime()) * 2.0f);
+    light.position.value = glm::vec3(1.5f);
     Model.value = glm::translate(Model.value, light.position.value);
     Model.value = glm::rotate(Model.value, (float)-glfwGetTime(), glm::vec3(0.0f, 1.0f, 0.5f));
     Model.value = glm::scale(Model.value, glm::vec3(0.5f));

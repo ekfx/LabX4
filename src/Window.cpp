@@ -33,6 +33,7 @@ void WND::mouse_button_callback(GLFWwindow *window, int button, int action, int 
 void WND::Create(const std::string &title, const int &width, const int &height)
 {
   glfwInit();
+  glfwWindowHint(GLFW_SAMPLES, 4);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, OPENGL_MAJOR_VERSION);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, OPENGL_MINOR_VERSION);
 #ifdef __APPLE__
