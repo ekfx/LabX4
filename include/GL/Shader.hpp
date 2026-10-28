@@ -1,0 +1,15 @@
+#pragma once
+
+#include "Shader/ShaderObject.hpp"
+#include "Shader/ShaderProgram.hpp"
+
+namespace GL {
+  // Change it as you want
+  enum LOC : GLuint {
+    MODEL         = 0,
+    VIEW          = 1,
+    PROJECTION    = 2,
+
+    TEXTURE_SLOT  = 3,
+  };
+}
