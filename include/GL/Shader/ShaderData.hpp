@@ -37,6 +37,8 @@ struct Material {
 };
 
 struct Light {
+  // a practical light only uses color and intensity
+
   std::string identifier; // instance identifier
   GL::Uniform<glm::vec3> position, ambient, diffuse, specular;
 
@@ -47,4 +49,17 @@ struct Light {
     specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
   }
 };
-}
+
+struct LightingMap {
+  std::string identifier; // instance identifier
+  GL::Uniform<int>        diffuse, specular;  // sampler2D
+  GL::Uniform<float>      shininess;
+
+  void UpdateNames() {
+    diffuse.identifier    = identifier + '.' + std::string(Identifier(^^diffuse));
+    specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
+    shininess.identifier  = identifier + '.' + std::string(Identifier(^^shininess));
+  }};
+
+
+} // namespace GL

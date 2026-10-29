@@ -8,12 +8,14 @@
 #include "GL/Shader.hpp"
 #include "GL/Buffer.hpp"
 
+#include <random>
+
 void Input();
 Camera Cam;
 
 int main() {
   WND::Create("LabX4", 800, 600);
-  glfwWindowHint(GLFW_SAMPLES, 4);
+
   glEnable(GL_MULTISAMPLE);
   glfwSwapInterval(0);
   glfwSetInputMode(WND::Get(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
@@ -53,33 +55,22 @@ int main() {
     lShader.Detach(Vertex);
   } 
 
-  GL::Constant<int> TexSlot(GL::LOC::TEXTURE_SLOT);
-
-  GL::Texture Sky;
+  GL::Texture SpecMapBox;
   {
-    GL::Image img("assets/block.png");
+    GL::Image img("assets/box_specular_map.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
 
-    Sky.Generate(GL_TEXTURE_2D, GL_TEXTURE0, 0, img);
-    if (Sky.Log() != ERR::SUCCESS) Log::err(Sky.Log());
+    SpecMapBox.Generate(GL_TEXTURE_2D, GL_TEXTURE0, 0, img);
+    if (SpecMapBox.Log() != ERR::SUCCESS) Log::err(SpecMapBox.Log());
   }
 
-  GL::Texture Block;
+  GL::Texture DiffMapBox; 
   {
-    GL::Image img("assets/nightsky.png");
+    GL::Image img("assets/box_diffuse_map.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
 
-    Block.Generate(GL_TEXTURE_2D, GL_TEXTURE1, 0, img);
-    if (Block.Log() != ERR::SUCCESS) Log::err(Block.Log());
-  }
-
-  GL::Texture Light;
-  {
-    GL::Image img("assets/wood.png");
-    if (img.log != ERR::SUCCESS) Log::err(img.log);
-
-    Light.Generate(GL_TEXTURE_2D, GL_TEXTURE2, 0, img);
-    if (Light.Log() != ERR::SUCCESS) Log::err(Light.Log());
+    DiffMapBox.Generate(GL_TEXTURE_2D, GL_TEXTURE1, 0, img);
+    if (DiffMapBox.Log() != ERR::SUCCESS) Log::err(DiffMapBox.Log());
   }
 
   // Constants dont have identifier, it means that will use a fixed location at the shaders
@@ -91,30 +82,34 @@ int main() {
   ViewPos.identifier = Identifier(^^ViewPos);
   Log::err(gShader.GetUniform(ViewPos));
 
-  GL::Material material;
-  material.identifier = Identifier(^^material);
-  material.UpdateNames();
-  material.shininess.value = 128.0f;
-  material.diffuse.value = glm::vec3(1.0f);
-  material.specular.value = glm::vec3(1.0f);
-  material.ambient.value = glm::vec3(1.0f);
-  Log::err(gShader.GetUniform(material));
+  GL::LightingMap Box;
+  Box.identifier = Identifier(^^Box);
+  Box.UpdateNames();
+  Box.shininess.value = 64.0f;
+  Box.diffuse.value = DiffMapBox.Slot();
+  Box.specular.value = SpecMapBox.Slot();
+  Log::err(gShader.GetUniform(Box));
 
   GL::Light light;
   light.identifier = Identifier(^^light);
   light.UpdateNames();
-  light.ambient.value = glm::vec3(0.1f);
-  light.diffuse.value = glm::vec3(0.7f, 1.0f, 0.1f);
-  light.specular.value = glm::vec3(0.5f);
+  light.ambient.value = glm::vec3(0.0f);
+  light.diffuse.value = glm::vec3(1.0f);
+  light.specular.value = glm::vec3(1.0f);
   Log::err(gShader.GetUniform(light));
 
-  glEnable(GL_DEPTH_TEST);
-  glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
-  WND::Loop([&](){
-    light.ambient.value = glm::vec3(sin(glfwGetTime() * 0.25f), cos(glfwGetTime() * 0.45f), cos(glfwGetTime())) * 0.25f + 1.0f;
-    light.diffuse.value = glm::vec3(cos(glfwGetTime()), sin(glfwGetTime() * 1.8f), sin(glfwGetTime() * 0.1f)) * 0.5f + 1.0f;
-    light.ambient.value = glm::vec3(cos(glfwGetTime()), sin(glfwGetTime() * 1.8f), sin(glfwGetTime() * 0.1f)) * 0.25f + 1.0f;
+  std::vector<glm::vec4> pos;
+  for (int i = 0; i < 150; i++) {
+    std::random_device rd{};
+    std::mt19937 mt{rd()};
+    std::uniform_real_distribution<float> x(-10.0f, 10.0f), y(-10.0f, 10.0f),z(-10.0f, 10.0f), w(0.0f, 360.0f);
+    pos.push_back(glm::vec4(x(mt), y(mt), z(mt), w(mt)));
+  }
 
+  glEnable(GL_DEPTH_TEST);
+  //glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
+  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+  WND::Loop([&](){
     // Essential
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     Input();
@@ -125,69 +120,41 @@ int main() {
     Projection.value = Cam.GetProjection();
     Model.value = glm::mat4(1.0f);
     ViewPos.value = Cam.GetPosition();
-    //light.position.value = ViewPos.value;
 
     // Render
-    
     gShader.Use();
-    Sky.Bind();
-    Sky.Activate();
-    Model.value = glm::mat4(1.0f);
-    Model.value = glm::rotate(Model.value, (float)glm::radians(glfwGetTime()), glm::vec3(1.0f));
-    Model.value = glm::scale(Model.value, glm::vec3(200.0f));
-    TexSlot.value = Sky.Slot();
-    Log::err(gShader.SetUniform(TexSlot));
-    Log::err(gShader.SetUniform(View));
-    Log::err(gShader.SetUniform(Projection));
-    Log::err(gShader.SetUniform(Model));
-    //glDrawArrays(GL_TRIANGLES, 0, 36);
-    Sky.Unbind();
-    
+    DiffMapBox.Activate();
+    DiffMapBox.Bind();
+    Log::err(gShader.SetUniform(Box));
 
-    gShader.Use();
-    Block.Bind();
-    Block.Activate();
-    TexSlot.value = Block.Slot();
-    Log::err(gShader.SetUniform(TexSlot));
+    SpecMapBox.Activate();
+    SpecMapBox.Bind();
+    Log::err(gShader.SetUniform(Box)); 
+
     Log::err(gShader.SetUniform(View));
     Log::err(gShader.SetUniform(Projection));
     Log::err(gShader.SetUniform(ViewPos));
-    Log::err(gShader.SetUniform(material));
     Log::err(gShader.SetUniform(light));
-    /*    
-    for(int i = -5; i < 5; i++) {
-    for (int j = -5; j < 5; j++) {
-        Model.value = glm::mat4(1.0f);
-        Model.value = glm::translate(Model.value, glm::vec3(i, 0.0f, j));
-        Log::err(gShader.SetUniform(Model));
-        glDrawArrays(GL_TRIANGLES, 0, 36);
-      }
-    }
-    */
     Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, glm::vec3(0.0f));
-    Model.value = glm::scale(Model.value, glm::vec3(100.0f, 1.0f, 100.0f));
-    Log::err(gShader.SetUniform(Model));
-    glDrawArrays(GL_TRIANGLES, 0, 36);
-     
-    Block.Unbind();
+    for (auto& member : pos) {
+      Model.value = glm::mat4(1.0f);
+      Model.value = glm::translate(Model.value, glm::vec3(member.x, member.y, member.z));
+      Model.value = glm::rotate(Model.value, member.w, glm::vec3(1.5f, 0.5f, 0.0));
+      Log::err(gShader.SetUniform(Model));
+      glDrawArrays(GL_TRIANGLES, 0, 36); 
+    }
 
     lShader.Use();
-    Light.Bind();
-    Light.Activate();
+    //light.position.value = glm::vec3(sin(glfwGetTime()), cos(glfwGetTime()), sin(cos(glfwGetTime())));
+    light.position.value = glm::vec3(1.0f);
     Model.value = glm::mat4(1.0f);
-    //light.position.value = glm::vec3(sin(glfwGetTime()) * 2.0f, cos(glfwGetTime()), cos(glfwGetTime()) * 2.0f);
-    light.position.value = glm::vec3(1.5f);
     Model.value = glm::translate(Model.value, light.position.value);
     Model.value = glm::rotate(Model.value, (float)-glfwGetTime(), glm::vec3(0.0f, 1.0f, 0.5f));
-    Model.value = glm::scale(Model.value, glm::vec3(0.5f));
-    TexSlot.value = Light.Slot();
-    Log::err(lShader.SetUniform(TexSlot));
+    Model.value = glm::scale(Model.value, glm::vec3(0.25f));
     Log::err(lShader.SetUniform(View));
     Log::err(lShader.SetUniform(Projection));
     Log::err(lShader.SetUniform(Model));
     glDrawArrays(GL_TRIANGLES, 0, 36);
-    Light.Unbind();
   });
   WND::Destroy();
 }

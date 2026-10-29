@@ -20,8 +20,9 @@ concept GPU_DATA =
     ||
     requires(T t) { {t.identifier}; {t.ambient}; {t.diffuse}; {t.specular}; {t.shininess}; }
     ||
-    requires(T t) { {t.identifier}; {t.ambient}; {t.diffuse}; {t.specular}; {t.position}; };
-
+    requires(T t) { {t.identifier}; {t.ambient}; {t.diffuse}; {t.specular}; {t.position}; }
+    ||
+    requires(T t) { {t.identifier}; {t.diffuse}; {t.specular}; {t.shininess}; };
 
 namespace GL {
 
@@ -92,13 +93,22 @@ void Shader::Detach(GLuint ids) {
 
 template<GPU_DATA T>
 inline ERR Shader::SetUniform(const T& data) {
-  if constexpr (std::is_same_v<T, GL::Light>) {
+  if constexpr (std::is_same_v<T, GL::LightingMap>) {
+    if (SetUniform(data.diffuse) != ERR::SUCCESS ||
+        SetUniform(data.specular)    != ERR::SUCCESS ||
+        SetUniform(data.shininess)    != ERR::SUCCESS) 
+    { 
+      return ERR::STRUCT_NOT_FOUND_TO_SET; 
+    } else {
+      return ERR::SUCCESS;
+    }  
+  } else if constexpr (std::is_same_v<T, GL::Light>) {
     if (SetUniform(data.position) != ERR::SUCCESS  ||
         SetUniform(data.ambient)    != ERR::SUCCESS ||
         SetUniform(data.diffuse)    != ERR::SUCCESS ||
         SetUniform(data.specular)   != ERR::SUCCESS) 
     { 
-      return ERR::LIGHT_NOT_FOUND_TO_SET; 
+      return ERR::STRUCT_NOT_FOUND_TO_SET; 
     } else {
       return ERR::SUCCESS;
     }
@@ -109,7 +119,7 @@ inline ERR Shader::SetUniform(const T& data) {
         SetUniform(data.specular)   != ERR::SUCCESS ||
         SetUniform(data.shininess) != ERR::SUCCESS ) 
     { 
-      return ERR::MATERIAL_NOT_FOUND_TO_SET; 
+      return ERR::STRUCT_NOT_FOUND_TO_SET; 
     } else {
       return ERR::SUCCESS;
     }
@@ -166,13 +176,22 @@ inline ERR Shader::SetUniform(const T& data) {
 
 template<GPU_DATA T>
 inline ERR Shader::GetUniform(T& data) {
-  if constexpr (std::is_same_v<T, GL::Light>) {
+  if constexpr (std::is_same_v<T, GL::LightingMap>) {
+    if (GetUniform(data.diffuse) != ERR::SUCCESS ||
+        GetUniform(data.specular)    != ERR::SUCCESS ||
+        GetUniform(data.shininess)    != ERR::SUCCESS) 
+    { 
+      return ERR::STRUCT_NOT_FOUND_TO_GET; 
+    } else {
+      return ERR::SUCCESS;
+    }  
+  } else if constexpr (std::is_same_v<T, GL::Light>) {
     if (GetUniform(data.position) != ERR::SUCCESS ||
         GetUniform(data.ambient)    != ERR::SUCCESS ||
         GetUniform(data.diffuse)    != ERR::SUCCESS ||
         GetUniform(data.specular)   != ERR::SUCCESS) 
     { 
-      return ERR::LIGHT_NOT_FOUND_TO_SET; 
+      return ERR::STRUCT_NOT_FOUND_TO_GET; 
     } else {
       return ERR::SUCCESS;
     }  
@@ -183,7 +202,7 @@ inline ERR Shader::GetUniform(T& data) {
         GetUniform(data.specular)   != ERR::SUCCESS ||
         GetUniform(data.shininess) != ERR::SUCCESS ) 
     { 
-      return ERR::MATERIAL_NOT_FOUND_TO_GET; 
+      return ERR::STRUCT_NOT_FOUND_TO_GET; 
     } else {
       return ERR::SUCCESS;
     }
