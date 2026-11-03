@@ -73,15 +73,6 @@ int main() {
     if (DiffMapBox.Log() != ERR::SUCCESS) Log::err(DiffMapBox.Log());
   }
 
-  GL::Texture EmissionMapBox;
-  {
-    GL::Image img("assets/matrix.jpg");
-    if (img.log != ERR::SUCCESS) Log::err(img.log);
-
-    EmissionMapBox.Generate(GL_TEXTURE_2D, GL_TEXTURE2, 0, img);
-    if (EmissionMapBox.Log() != ERR::SUCCESS) Log::err(EmissionMapBox.Log());
-  } 
-
   // Constants dont have identifier, it means that will use a fixed location at the shaders
   GL::Constant<glm::mat4> View(GL::LOC::VIEW);
   GL::Constant<glm::mat4> Projection(GL::LOC::PROJECTION);
@@ -90,14 +81,6 @@ int main() {
   GL::Uniform<glm::vec3> ViewPos; 
   ViewPos.identifier = Identifier(^^ViewPos);
   Log::err(gShader.GetUniform(ViewPos));
-
-  GL::Uniform<int> TexSlot;
-  TexSlot.identifier = Identifier(^^TexSlot);
-  Log::err(gShader.GetUniform(TexSlot));
-
-  GL::Uniform<float> time;
-  time.identifier = Identifier(^^time);
-  Log::err(gShader.GetUniform(time));
 
   GL::Uniform<float> flashStrength;
   flashStrength.identifier = Identifier(^^flashStrength);
@@ -121,17 +104,19 @@ int main() {
   Log::err(gShader.GetUniform(light));
 
   std::vector<glm::vec4> pos; 
-  for (int i = 0; i < 150; i++) {
+  constexpr float MIN = -15.0f;
+  constexpr float MAX = 15.0f;
+  for (int i = 0; i < 300; i++) {
     std::random_device rd{};
     std::mt19937 mt{rd()};
-    std::uniform_real_distribution<float> x(-10.0f, 10.0f), y(-10.0f, 10.0f),z(-10.0f, 10.0f), w(0.0f, 360.0f);
+    std::uniform_real_distribution<float> x(MIN,MAX),y(MIN,MAX),z(MIN,MAX), w(0.0f, 360.0f);
     pos.push_back(glm::vec4(x(mt), y(mt), z(mt), w(mt)));
   }
 
   float bufld[3] = {1.0f, 1.0f, 1.0f};
   float bufla[3] = {0.0f, 0.0f, 0.0f};
   float bufls[3] = {1.0f, 1.0f, 1.0f};
-  float buffs = 48.0f;
+  float buffs = 4.8f;
 
   Display HUD(WND::Get());
   HUD.SetDisplay([&](){
@@ -139,18 +124,18 @@ int main() {
     ImGui::SliderFloat3("Light Ambient", bufla, 0.0f, 1.0f);
     ImGui::SliderFloat3("Light Diffuse", bufld, 0.0f, 1.0f);
     ImGui::SliderFloat3("Light Specular", bufls, 0.0f, 1.0f);
-    ImGui::SliderFloat("Flash Strength", &buffs, 0.0f, 100.0f);
+    ImGui::SliderFloat("Flash Strength", &buffs, 0.0f, 10.0f);
 
     light.ambient.value = glm::vec3(bufla[0], bufla[1], bufla[2]);
     light.diffuse.value = glm::vec3(bufld[0], bufld[1], bufld[2]);
     light.specular.value = glm::vec3(bufls[0], bufls[1], bufls[2]);
-    flashStrength.value = 1.0f - ((buffs + 50.0f) * 0.01);
+    flashStrength.value = 1.0f - ((buffs + 95.0f) * 0.01);
 
     if (ImGui::Button("Generate")) { 
-      for (int i = 0; i < 150; i++) {
+      for (int i = 0; i < 300; i++) {
         std::random_device rd{};
         std::mt19937 mt{rd()};
-        std::uniform_real_distribution<float> x(-10.0f, 10.0f), y(-10.0f, 10.0f),z(-10.0f, 10.0f), w(0.0f, 360.0f);
+        std::uniform_real_distribution<float> x(MIN,MAX),y(MIN,MAX),z(MIN,MAX), w(0.0f, 360.0f);
         pos.push_back(glm::vec4(x(mt), y(mt), z(mt), w(mt)));
       }
     }
@@ -178,26 +163,17 @@ int main() {
 
     // Render
     gShader.Use();
-    EmissionMapBox.Activate();
-    EmissionMapBox.Bind();
-    TexSlot.value = EmissionMapBox.Slot();
-    Log::err(gShader.SetUniform(TexSlot));
-
     DiffMapBox.Activate();
     DiffMapBox.Bind();
     Log::err(gShader.SetUniform(Box));
-
     SpecMapBox.Activate();
     SpecMapBox.Bind();
     Log::err(gShader.SetUniform(Box)); 
-
     Log::err(gShader.SetUniform(View));
     Log::err(gShader.SetUniform(Projection));
     Log::err(gShader.SetUniform(ViewPos));
     Log::err(gShader.SetUniform(light));
     Log::err(gShader.SetUniform(flashStrength));
-    time.value = (float)glfwGetTime();
-    Log::err(gShader.SetUniform(time));
     Model.value = glm::mat4(1.0f);
     for (auto& member : pos) {
       Model.value = glm::mat4(1.0f);

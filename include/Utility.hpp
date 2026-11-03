@@ -5,6 +5,7 @@
 #include <vector>
 #include <filesystem>
 #include <meta>
+#include <glm/vec3.hpp>
 #include "Errors.hpp"
 
 std::string Load(const std::filesystem::path &path, ERR& log) noexcept

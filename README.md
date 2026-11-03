@@ -9,7 +9,7 @@ If you aren't a S.T.A.L.K.E.R.'s fan, I will briefly explain: in the game we sta
 I already started at LabX0, and this was the most less game inspired, because I was just creating my environment to program on Linux (I use Arch Linux now!); the others like LabX1, LabX2, LabX3 was actually more a recap from the beginning of the site learnopengl.com. Now I am at LabX4 and progressing at the concepts that the course presented.
 
 ### Plans to the future (LabX18)
-I was planning to limit to LabX18 as in the game, maybe I would need that, but this is the goal. I gonna follow the Shadow Of Chernobyl circuit:
+I was planning to limit to LabX18 as in the game, maybe I would need that, but this is the goal. Remember that it can be changed in the future. I gonna follow the Shadow Of Chernobyl circuit:
 1. Cordon (already made)
 2. Military Bridge (already made)
 3. Garbage (already made)
@@ -57,7 +57,7 @@ mkdir build && cmake -S . && cmake -B build && cmake --build build && ./build/La
 ```
 
 # About Artificial Intelligence usage
-Yes, I used, but not to write the code, genereally I used to documentation, to good practices about architecture, some times to creative leisure. But never to rent my knowledge and reasoning, the only times I do that is when I have the problem, and for hours I couldn't resolve, and I let the AI help me, except by it, I always try to not use to write, create or think for me to create the code.
+Yes, I used, but not to write the code, generally I used to documentation, to good practices about architecture, some times to creative leisure. But never to rent my knowledge and reasoning, the only times I do that is when I have the problem, and for hours I couldn't resolve, and I let the AI help me, except by it, I always try to not use to write, create or think for me to create the code.
 
 # Checkpoints by Version
 v1.1:

@@ -37,11 +37,8 @@ uniform vec3 ViewPos;
 uniform LightingMap Box;
 uniform Light light;
 uniform float flashStrength;
-uniform float time;
-uniform sampler2D TexSlot;
 
 void main() {
-  vec3 emissionMap = vec3(texture(TexSlot, vec2(TexCoord.x, TexCoord.y + time)));
   vec3 diffMap = vec3(texture(Box.diffuse, TexCoord));
   vec3 specMap = vec3(texture(Box.specular, TexCoord));
 
