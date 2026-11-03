@@ -7,13 +7,13 @@ layout(location = 0) uniform mat4 Model;
 layout(location = 1) uniform mat4 View;
 layout(location = 2) uniform mat4 Projection;
 
-out vec2 Tex;
+out vec2 TexCoord;
 out vec3 Normal;
 out vec3 FragPos;
 
 void main() {
   gl_Position = Projection * View * Model * vec4(aPos, 1.0);
-  Tex = aTex;
+  TexCoord = aTex;
   Normal = mat3(transpose(inverse(Model))) * aNormal;
   FragPos = vec3(Model * vec4(aPos, 1.0));
 }
