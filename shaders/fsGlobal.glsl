@@ -65,6 +65,6 @@ void main() {
   vec3 reflectDir = reflect(-lightDir, normal);
   vec3 specular = (pow(max(dot(viewDir, reflectDir), 0.0), Box.shininess) * light.specular * specStrength) * specMap;
 
-  vec3 fColor = max((specular + diffuse + emissionMap) - distance, 0.0) + ambient;
+  vec3 fColor = max((specular + diffuse) - distance, 0.0) + ambient;
   FragColor = vec4(fColor, 1.0);
 }
