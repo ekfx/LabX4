@@ -62,3 +62,8 @@ Yes, I used, but not to write the code, generally I used to documentation, to go
 # Checkpoints by Version
 v1.1:
 ![v1.1](assets/checkpoints/v1.1.png)
+
+---
+
+v1.2:
+![v1.2](assets/checkpoints/v1.2.png)
