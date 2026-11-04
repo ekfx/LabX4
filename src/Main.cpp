@@ -15,7 +15,7 @@ void Input();
 Camera Cam;
 
 int main() {
-  WND::Create("LabX4", 800, 600);
+WND::Create("LabX4", 1080, 1080);
 
   glEnable(GL_MULTISAMPLE);
   glfwSwapInterval(0);
@@ -23,14 +23,14 @@ int main() {
   GL::VertexArrayObject VAO;
   GL::VertexBufferObject<GL_ARRAY_BUFFER> VBO;
   VAO.Bind();
-    VBO.Bind(GL_ARRAY_BUFFER);
-    VBO.Data(GL_ARRAY_BUFFER, sizeof(CUBE), CUBE, GL_STATIC_DRAW, 8);
-    VBO.Pointer(3, 0);
-    VBO.Pointer(3, 3);
-    VBO.Pointer(2, 6);
-    VBO.Unbind(GL_ARRAY_BUFFER);
+  VBO.Bind(GL_ARRAY_BUFFER);
+  VBO.Data(GL_ARRAY_BUFFER, sizeof(CUBE), CUBE, GL_STATIC_DRAW, 8);
+  VBO.Pointer(3, 0);
+  VBO.Pointer(3, 3);
+  VBO.Pointer(2, 6);
+  VBO.Unbind(GL_ARRAY_BUFFER);
   VAO.Unbind();
-
+  
   GL::Shader gShader;
   {
     GL::ShaderObject Fragment(GL_FRAGMENT_SHADER, "shaders/fsGlobal.glsl");
@@ -39,21 +39,21 @@ int main() {
     gShader.Attach(Fragment);
     gShader.Attach(Vertex);
     if (gShader.Link() != ERR::SUCCESS) Log::errm(gShader.Info());
-    gShader.Detach(Fragment);
-    gShader.Detach(Vertex);
-  }  
+      gShader.Detach(Fragment);
+      gShader.Detach(Vertex);
+  }
 
   GL::Shader lShader;
-  {
+  { 
     GL::ShaderObject Fragment(GL_FRAGMENT_SHADER, "shaders/fsLight.glsl");
     GL::ShaderObject Vertex(GL_VERTEX_SHADER, "shaders/vsLight.glsl");
 
     lShader.Attach(Fragment);
     lShader.Attach(Vertex);
     if (lShader.Link() != ERR::SUCCESS) Log::errm(lShader.Info());
-    lShader.Detach(Fragment);
-    lShader.Detach(Vertex);
-  } 
+      lShader.Detach(Fragment);
+      lShader.Detach(Vertex);
+  }
 
   GL::Texture SpecMapBox;
   {
@@ -64,7 +64,7 @@ int main() {
     if (SpecMapBox.Log() != ERR::SUCCESS) Log::err(SpecMapBox.Log());
   }
 
-  GL::Texture DiffMapBox; 
+  GL::Texture DiffMapBox;
   {
     GL::Image img("assets/box_diffuse_map.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
@@ -78,14 +78,9 @@ int main() {
   GL::Constant<glm::mat4> Projection(GL::LOC::PROJECTION);
   GL::Constant<glm::mat4> Model(GL::LOC::MODEL);
 
-  GL::Uniform<glm::vec3> ViewPos; 
+  GL::Uniform<glm::vec3> ViewPos;
   ViewPos.identifier = Identifier(^^ViewPos);
   Log::err(gShader.GetUniform(ViewPos));
-
-  GL::Uniform<float> flashStrength;
-  flashStrength.identifier = Identifier(^^flashStrength);
-  Log::err(gShader.GetUniform(flashStrength));
-  flashStrength.value = 0.05f;
 
   GL::LightingMap Box;
   Box.identifier = Identifier(^^Box);
@@ -98,12 +93,16 @@ int main() {
   GL::Light light;
   light.identifier = Identifier(^^light);
   light.UpdateNames();
-  light.ambient.value = glm::vec3(0.0f);
+  light.vec.value = glm::vec4(-0.2f, -1.0f, -0.3f, 0.0f);
+  light.ambient.value = glm::vec3(0.3f);
   light.diffuse.value = glm::vec3(1.0f);
   light.specular.value = glm::vec3(1.0f);
+  light.constant.value = 1.0f;
+  light.linear.value = 0.14f;
+  light.quadratic.value = 0.07f;
   Log::err(gShader.GetUniform(light));
 
-  std::vector<glm::vec4> pos; 
+  std::vector<glm::vec4> pos;
   constexpr float MIN = -15.0f;
   constexpr float MAX = 15.0f;
   for (int i = 0; i < 300; i++) {
@@ -114,9 +113,11 @@ int main() {
   }
 
   float bufld[3] = {1.0f, 1.0f, 1.0f};
-  float bufla[3] = {0.0f, 0.0f, 0.0f};
+  float bufla[3] = {0.1f, 0.1f, 0.1f};
   float bufls[3] = {1.0f, 1.0f, 1.0f};
-  float buffs = 4.8f;
+  float buflc = 1.0;
+  float bufll = 0.0014;
+  float buflq = 0.000007;
 
   Display HUD(WND::Get());
   HUD.SetDisplay([&](){
@@ -124,14 +125,18 @@ int main() {
     ImGui::SliderFloat3("Light Ambient", bufla, 0.0f, 1.0f);
     ImGui::SliderFloat3("Light Diffuse", bufld, 0.0f, 1.0f);
     ImGui::SliderFloat3("Light Specular", bufls, 0.0f, 1.0f);
-    ImGui::SliderFloat("Flash Strength", &buffs, 0.0f, 10.0f);
+    ImGui::SliderFloat("Light Constant", &buflc, 0.0f, 1.0f);
+    ImGui::SliderFloat("Light Linear", &bufll, 0.0f, 1.0f);
+    ImGui::SliderFloat("Light Quadratic", &buflq, 0.0f, 1.0f);
 
     light.ambient.value = glm::vec3(bufla[0], bufla[1], bufla[2]);
     light.diffuse.value = glm::vec3(bufld[0], bufld[1], bufld[2]);
     light.specular.value = glm::vec3(bufls[0], bufls[1], bufls[2]);
-    flashStrength.value = 1.0f - ((buffs + 95.0f) * 0.01);
+    light.constant.value = buflc;
+    light.linear.value = bufll;
+    light.quadratic.value = buflq;
 
-    if (ImGui::Button("Generate")) { 
+    if (ImGui::Button("Generate")) {
       for (int i = 0; i < 300; i++) {
         std::random_device rd{};
         std::mt19937 mt{rd()};
@@ -156,6 +161,7 @@ int main() {
     VAO.Bind();
 
     Cam.Update(WND::ASPECT_RATIO);
+    light.vec.value = glm::vec4(Cam.GetPosition(), 1.0f);
     View.value = Cam.GetView();
     Projection.value = Cam.GetProjection();
     Model.value = glm::mat4(1.0f);
@@ -168,32 +174,30 @@ int main() {
     Log::err(gShader.SetUniform(Box));
     SpecMapBox.Activate();
     SpecMapBox.Bind();
-    Log::err(gShader.SetUniform(Box)); 
+    Log::err(gShader.SetUniform(Box));
     Log::err(gShader.SetUniform(View));
     Log::err(gShader.SetUniform(Projection));
     Log::err(gShader.SetUniform(ViewPos));
     Log::err(gShader.SetUniform(light));
-    Log::err(gShader.SetUniform(flashStrength));
     Model.value = glm::mat4(1.0f);
     for (auto& member : pos) {
       Model.value = glm::mat4(1.0f);
       Model.value = glm::translate(Model.value, glm::vec3(member.x, member.y, member.z));
       Model.value = glm::rotate(Model.value, member.w, glm::vec3(1.5f, 0.5f, 0.0));
       Log::err(gShader.SetUniform(Model));
-      glDrawArrays(GL_TRIANGLES, 0, 36); 
+      glDrawArrays(GL_TRIANGLES, 0, 36);
     }
 
     lShader.Use();
     //light.position.value = glm::vec3(sin(glfwGetTime()), cos(glfwGetTime()), sin(cos(glfwGetTime())));
-    light.position.value = glm::vec3(1.0f);
     Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, light.position.value);
+    Model.value = glm::translate(Model.value, glm::vec3(light.vec.value));
     Model.value = glm::rotate(Model.value, (float)-glfwGetTime(), glm::vec3(0.0f, 1.0f, 0.5f));
     Model.value = glm::scale(Model.value, glm::vec3(0.25f));
     Log::err(lShader.SetUniform(View));
     Log::err(lShader.SetUniform(Projection));
     Log::err(lShader.SetUniform(Model));
-    glDrawArrays(GL_TRIANGLES, 0, 36);
+    //glDrawArrays(GL_TRIANGLES, 0, 36);
 
     HUD.Run();
   });
@@ -211,7 +215,7 @@ void Input() {
 
   if (WND::KEYS.isTrue(GLFW_KEY_W))
     Cam.InMove(FORWARD,WND::FRAMETIME);
-
+  
   if (WND::KEYS.isTrue(GLFW_KEY_A))
     Cam.InMove(LEFT,WND::FRAMETIME);
 
@@ -220,7 +224,7 @@ void Input() {
 
   if (WND::KEYS.isTrue(GLFW_KEY_D))
     Cam.InMove(RIGHT,WND::FRAMETIME);
-    
+
   if (WND::KEYS.isTrue(GLFW_KEY_E))
     Cam.InMove(UP,WND::FRAMETIME);
 

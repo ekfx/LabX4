@@ -3,6 +3,7 @@
 #include <glad/glad.h>
 #include <string>
 #include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 #include "Utility.hpp"
 
 namespace GL {
@@ -40,13 +41,19 @@ struct Light {
   // a practical light only uses color and intensity
 
   std::string identifier; // instance identifier
-  GL::Uniform<glm::vec3> position, ambient, diffuse, specular;
+  GL::Uniform<glm::vec4> vec;  // position or direction
+  GL::Uniform<glm::vec3> ambient, diffuse, specular;
+  GL::Uniform<float> constant, linear, quadratic;
 
   void UpdateNames() {
-    position.identifier  = identifier + '.' + std::string(Identifier(^^position));
+    vec.identifier        = identifier + '.' + std::string(Identifier(^^vec));
     ambient.identifier    = identifier + '.' + std::string(Identifier(^^ambient));
     diffuse.identifier    = identifier + '.' + std::string(Identifier(^^diffuse));
     specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
+
+    constant.identifier   = identifier + '.' + std::string(Identifier(^^constant));
+    linear.identifier     = identifier + '.' + std::string(Identifier(^^linear));
+    quadratic.identifier  = identifier + '.' + std::string(Identifier(^^quadratic));
   }
 };
 
