@@ -14,6 +14,30 @@
 void Input();
 Camera Cam;
 
+void GenerateSphere(std::vector<glm::vec3>& out, const int& nStacks, const int& nSectors, const float& radius) {
+  float deltaStack = glm::radians(360.0f) / nStacks;  // each "piece" gets a part of a circle angle
+  float deltaSector = glm::radians(180.0f) / nSectors; // is 180 because it dont do a lap in the sphere
+  float theta, phi;
+  glm::vec3 vert;
+
+  for (int i = 0; i < nStacks; i++) {
+    theta = i * deltaStack;
+    vert.y = radius * sin(theta);
+    for (int j = 0; j < nSectors; j++) {
+      phi = j * deltaSector;
+      vert.x = radius * sin(phi) * cos(theta);
+      vert.z = radius * cos(phi) * cos(theta);
+
+      if (sqrt(vert.x * vert.x + vert.y * vert.y + vert.z * vert.z) >= radius + 0.1 && sqrt(vert.x * vert.x + vert.y * vert.y + vert.z * vert.z) <= radius - 0.1) {
+        std::cout << "Something Wrong!\n";
+        return;
+      } else {
+        out.push_back(vert);
+      }
+    }
+  }
+}
+
 int main() {
 WND::Create("LabX4", 1080, 1080);
 
@@ -93,24 +117,18 @@ WND::Create("LabX4", 1080, 1080);
   GL::Light light;
   light.identifier = Identifier(^^light);
   light.UpdateNames();
-  light.vec.value = glm::vec4(-0.2f, -1.0f, -0.3f, 0.0f);
   light.ambient.value = glm::vec3(0.3f);
   light.diffuse.value = glm::vec3(1.0f);
   light.specular.value = glm::vec3(1.0f);
   light.constant.value = 1.0f;
   light.linear.value = 0.14f;
   light.quadratic.value = 0.07f;
+  light.cutoff.value = cos(glm::radians(12.5f));
   Log::err(gShader.GetUniform(light));
 
-  std::vector<glm::vec4> pos;
+  std::vector<glm::vec3> pos;
   constexpr float MIN = -15.0f;
   constexpr float MAX = 15.0f;
-  for (int i = 0; i < 300; i++) {
-    std::random_device rd{};
-    std::mt19937 mt{rd()};
-    std::uniform_real_distribution<float> x(MIN,MAX),y(MIN,MAX),z(MIN,MAX), w(0.0f, 360.0f);
-    pos.push_back(glm::vec4(x(mt), y(mt), z(mt), w(mt)));
-  }
 
   float bufld[3] = {1.0f, 1.0f, 1.0f};
   float bufla[3] = {0.1f, 0.1f, 0.1f};
@@ -118,16 +136,27 @@ WND::Create("LabX4", 1080, 1080);
   float buflc = 1.0;
   float bufll = 0.0014;
   float buflq = 0.000007;
+  float buflo = 180.0f;
+  bool buflp  = true;
+
+  int bufsc = 10;
+  int bufsh = 10;
+  float bufsr = 5.0f;
 
   Display HUD(WND::Get());
   HUD.SetDisplay([&](){
     ImGui::Begin("Configurations");
+    if (ImGui::Button("Light on Head")) buflp = !buflp;
     ImGui::SliderFloat3("Light Ambient", bufla, 0.0f, 1.0f);
     ImGui::SliderFloat3("Light Diffuse", bufld, 0.0f, 1.0f);
     ImGui::SliderFloat3("Light Specular", bufls, 0.0f, 1.0f);
     ImGui::SliderFloat("Light Constant", &buflc, 0.0f, 1.0f);
     ImGui::SliderFloat("Light Linear", &bufll, 0.0f, 1.0f);
     ImGui::SliderFloat("Light Quadratic", &buflq, 0.0f, 1.0f);
+    ImGui::SliderFloat("Light Amplitude", &buflo, 0.0f, 360.0f);
+    ImGui::SliderInt("Sphere Stacks", &bufsc, 0.0f, 1000.0f);
+    ImGui::SliderInt("Sphere Sectors", &bufsh, 0.0f, 1000.0f);
+    ImGui::SliderFloat("Sphere Radius", &bufsr, 0.0f, 1000.0f);
 
     light.ambient.value = glm::vec3(bufla[0], bufla[1], bufla[2]);
     light.diffuse.value = glm::vec3(bufld[0], bufld[1], bufld[2]);
@@ -135,14 +164,18 @@ WND::Create("LabX4", 1080, 1080);
     light.constant.value = buflc;
     light.linear.value = bufll;
     light.quadratic.value = buflq;
+    light.cutoff.value = cos(glm::radians(buflo));
 
     if (ImGui::Button("Generate")) {
+      /*
       for (int i = 0; i < 300; i++) {
         std::random_device rd{};
         std::mt19937 mt{rd()};
         std::uniform_real_distribution<float> x(MIN,MAX),y(MIN,MAX),z(MIN,MAX), w(0.0f, 360.0f);
         pos.push_back(glm::vec4(x(mt), y(mt), z(mt), w(mt)));
       }
+      */
+      GenerateSphere(pos, bufsc, bufsh, bufsr);
     }
     if (ImGui::Button("Clear")) {
       pos.clear();
@@ -161,7 +194,13 @@ WND::Create("LabX4", 1080, 1080);
     VAO.Bind();
 
     Cam.Update(WND::ASPECT_RATIO);
-    light.vec.value = glm::vec4(Cam.GetPosition(), 1.0f);
+    if (buflp) {
+      light.position.value = glm::vec3(Cam.GetPosition());
+      light.direction.value = glm::vec3(Cam.GetFront());
+    } else {
+      light.position.value = glm::vec3(1.0f);
+      light.direction.value = glm::vec3(1.0f, 0.0f, 0.0f);
+    }
     View.value = Cam.GetView();
     Projection.value = Cam.GetProjection();
     Model.value = glm::mat4(1.0f);
@@ -182,8 +221,8 @@ WND::Create("LabX4", 1080, 1080);
     Model.value = glm::mat4(1.0f);
     for (auto& member : pos) {
       Model.value = glm::mat4(1.0f);
-      Model.value = glm::translate(Model.value, glm::vec3(member.x, member.y, member.z));
-      Model.value = glm::rotate(Model.value, member.w, glm::vec3(1.5f, 0.5f, 0.0));
+      Model.value = glm::translate(Model.value, member);
+      Model.value = glm::scale(Model.value, glm::vec3(0.25f));
       Log::err(gShader.SetUniform(Model));
       glDrawArrays(GL_TRIANGLES, 0, 36);
     }
@@ -191,7 +230,7 @@ WND::Create("LabX4", 1080, 1080);
     lShader.Use();
     //light.position.value = glm::vec3(sin(glfwGetTime()), cos(glfwGetTime()), sin(cos(glfwGetTime())));
     Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, glm::vec3(light.vec.value));
+    Model.value = glm::translate(Model.value, glm::vec3(light.position.value));
     Model.value = glm::rotate(Model.value, (float)-glfwGetTime(), glm::vec3(0.0f, 1.0f, 0.5f));
     Model.value = glm::scale(Model.value, glm::vec3(0.25f));
     Log::err(lShader.SetUniform(View));

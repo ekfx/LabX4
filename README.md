@@ -1,3 +1,5 @@
+![SphereDemo](assets/checkpoints/sphere.gif)
+
 # LabX4
 A Laboratory Series that I started 9/21/2026. Inspired in S.T.A.L.K.E.R. acronyms for the lore experiments, I used it to create a linear progress between my learning in Compute Graphics, Physics, Low-level, machine understanding, memory, CPU and Cache, GPU, RAM and others.
 

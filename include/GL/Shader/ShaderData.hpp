@@ -40,13 +40,13 @@ struct Material {
 struct Light {
   // a practical light only uses color and intensity
 
-  std::string identifier; // instance identifier
-  GL::Uniform<glm::vec4> vec;  // position or direction
-  GL::Uniform<glm::vec3> ambient, diffuse, specular;
-  GL::Uniform<float> constant, linear, quadratic;
+  std::string identifier; // instance Identifier
+  GL::Uniform<glm::vec3> ambient, diffuse, specular, position, direction;
+  GL::Uniform<float> constant, linear, quadratic, cutoff;
 
   void UpdateNames() {
-    vec.identifier        = identifier + '.' + std::string(Identifier(^^vec));
+    position.identifier   = identifier + '.' + std::string(Identifier(^^position));
+    direction.identifier  = identifier + '.' + std::string(Identifier(^^direction));
     ambient.identifier    = identifier + '.' + std::string(Identifier(^^ambient));
     diffuse.identifier    = identifier + '.' + std::string(Identifier(^^diffuse));
     specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
@@ -54,6 +54,7 @@ struct Light {
     constant.identifier   = identifier + '.' + std::string(Identifier(^^constant));
     linear.identifier     = identifier + '.' + std::string(Identifier(^^linear));
     quadratic.identifier  = identifier + '.' + std::string(Identifier(^^quadratic));
+    cutoff.identifier     = identifier + '.' + std::string(Identifier(^^cutoff));
   }
 };
 
