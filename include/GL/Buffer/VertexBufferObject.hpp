@@ -15,10 +15,26 @@ protected:
   GLuint id;
 
 public:
-  VertexBufferObject() { glGenBuffers(1, &id); }
-  ~VertexBufferObject() { if (id != 0) glDeleteBuffers(1, &id); };
-  void Bind(const int &target) { glBindBuffer(target, id); }
-  void Unbind(const int &target) { glBindBuffer(target, 0); }
+  VertexBufferObject() { 
+    glGenBuffers(1, &id); 
+  }
+
+  ~VertexBufferObject() { 
+    if (id != 0) glDeleteBuffers(1, &id); 
+  }
+
+  void Bind(const int &target) { 
+    glBindBuffer(target, id); 
+  }
+
+  void Unbind(const int &target) { 
+    glBindBuffer(target, 0); 
+  }
+  
+  void Data(const int &target, const int &size, void *data, const int &draw) {
+    glBufferData(target, size, data, draw);
+  }
+
   operator GLuint &() { return id; }
 };
 
@@ -36,10 +52,9 @@ private:
   int index = 0;
 
 public:
-  void Data(const int &target, const int &size, void *data, const int &draw, const int &total_n_of_attributes)
-  {
+  void Data(const int &target, const int &size_in_bytes, void *data, const int &draw, const int &total_n_of_attributes) {
     n_attrib = total_n_of_attributes;
-    glBufferData(target, size, data, draw);
+    glBufferData(target, size_in_bytes, data, draw);
   }
 
   void Pointer(const int &index, const int &quantity, const int &type, const int &normalized, const int &stride, int &begin)
