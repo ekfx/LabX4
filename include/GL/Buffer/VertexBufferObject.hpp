@@ -8,51 +8,62 @@ namespace GL
 /// PROTOTYPE
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-template <int gl_target = 0>
-class VertexBufferObject
+class Buffer
 {
 protected:
-  GLuint id;
+  GLint target = 0;
+  GLuint id = 0;
 
 public:
-  VertexBufferObject() { 
-    glGenBuffers(1, &id); 
+  Buffer(const GLint& target_) : target(target_) {
+    glGenBuffers(1, &id);
   }
 
-  ~VertexBufferObject() { 
+  Buffer() {};
+
+  ~Buffer() { 
     if (id != 0) glDeleteBuffers(1, &id); 
   }
 
-  void Bind(const int &target) { 
+  void Bind() { 
     glBindBuffer(target, id); 
   }
 
-  void Unbind(const int &target) { 
+  void Unbind() { 
     glBindBuffer(target, 0); 
   }
   
-  void Data(const int &target, const int &size, void *data, const int &draw) {
+  void Data(const int &size, void *data, const int &draw) {
     glBufferData(target, size, data, draw);
   }
 
-  operator GLuint &() { return id; }
-};
+  void BindBase(int binding) {
+    glBindBufferBase(target, binding, id);
+  }
 
-typedef VertexBufferObject<0> BUFFER;
+  GLint GetTarget() {return target;}
+  operator GLuint &() { return id; }
+  Buffer& operator=(const Buffer&) = delete;
+  Buffer(const Buffer&) = delete;
+};
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /// GL_ARRAY_BUFFER
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-template <>
-class VertexBufferObject<GL_ARRAY_BUFFER> : public VertexBufferObject<0>
+class VertexBufferObject : public Buffer
 {
-private:
+protected:
   int n_attrib = 0;
   int index = 0;
 
 public:
-  void Data(const int &target, const int &size_in_bytes, void *data, const int &draw, const int &total_n_of_attributes) {
+  VertexBufferObject() {
+    Buffer::target = GL_ARRAY_BUFFER;
+    glGenBuffers(1, &id);
+  }
+
+  void Data(const int &size_in_bytes, void *data, const int &draw, const int &total_n_of_attributes) {
     n_attrib = total_n_of_attributes;
     glBufferData(target, size_in_bytes, data, draw);
   }

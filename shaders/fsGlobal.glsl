@@ -40,12 +40,10 @@ in vec3 FragPos;
 uniform vec3 ViewPos;
 uniform LightingMap Box;
 uniform Light light;
-uniform float imageU;
-uniform float imageV;
 
 void main() {
-  vec3 diffMap = vec3(texture(Box.diffuse, vec2(TexCoord.x * imageU, TexCoord.y * imageV)));
-  vec3 specMap = vec3(texture(Box.specular, vec2(TexCoord.x * imageU, TexCoord.y * imageV)));
+  vec3 diffMap = vec3(texture(Box.diffuse, vec2(TexCoord.x, TexCoord.y)));
+  vec3 specMap = vec3(texture(Box.specular, vec2(TexCoord.x, TexCoord.y)));
 
   vec3 lightDir;
   vec3 viewDir = normalize(ViewPos - FragPos);

@@ -21,7 +21,7 @@ std::vector<unsigned int> GenerateSphere(std::vector<glm::vec3>& vertices, int n
  
     //int total_size = nStacks * nSectors * 6; // 6 vertices of two triangles
     std::vector<unsigned int> index;
-    int stride = nSectors;
+    int stride = nSectors + 1; // because the zero is included
    
     for(int i = 0; i <= nStacks; i++) {
         float phi = i * deltaStacks;
@@ -35,22 +35,39 @@ std::vector<unsigned int> GenerateSphere(std::vector<glm::vec3>& vertices, int n
             vertices.push_back(vert);
             //vert = glm::normalize(vert);
             vertices.push_back(vert);
-            vertices.push_back(glm::vec3((j + 1 + ((i + 1) * stride) / nSectors) * j, (((i + 1) * stride) / nStacks) * i, 0.0f));
+            vertices.push_back(glm::vec3((1.0f / nSectors) * j * vert.x * 0.15f, (1.0f / nStacks) * i, 1.0f));
 
             // Indexes
-            index.push_back(j + 1 + ((i + 1) * stride));
-            index.push_back(j + ((i + 1) * stride));
-            index.push_back(j + (i * stride));
+            if (i < nStacks && j < nSectors) {  
+              // to not include the below stack thats no exist
+              index.push_back(j + 1 + ((i + 1) * stride));
+              index.push_back(j + ((i + 1) * stride));
+              index.push_back(j + (i * stride));
             
-            index.push_back(j + 1 + ((i + 1) * stride));
-            index.push_back(j + (i * stride));
-            index.push_back(j + 1 + (i * stride));
+              index.push_back(j + 1 + ((i + 1) * stride));
+              index.push_back(j + (i * stride));
+              index.push_back(j + 1 + (i * stride));
+            }
         }
     }
     
     return index;
 }
 
+std::vector<glm::mat4> GenerateRandomPositions(const int& count) {
+  std::random_device rd{};
+  std::mt19937 mt{rd()};
+  std::uniform_real_distribution<float> x(-100.0f, 100.0f);
+  std::vector<glm::mat4> pos;
+  glm::mat4 tmp;
+  pos.reserve(sizeof(glm::mat4) * count);
+  for (int i = 0; i < count; i++) {
+    tmp = glm::mat4(1.0f);
+    tmp = glm::translate(tmp, glm::vec3(x(mt), x(mt), x(mt)));
+    pos.push_back(tmp);
+  }
+  return pos;
+}
 
 int main() {
   WND::Create("LabX4", 1080, 1080);
@@ -62,33 +79,42 @@ int main() {
   glfwSwapInterval(0);
 
   GL::VertexArrayObject VAO;
-  GL::VertexBufferObject<GL_ARRAY_BUFFER> VBO;
+  GL::VertexBufferObject VBO;
   VAO.Bind();
-  VBO.Bind(GL_ARRAY_BUFFER);
-  VBO.Data(GL_ARRAY_BUFFER, sizeof(CUBE), CUBE, GL_STATIC_DRAW, 8);
+  VBO.Bind();
+  VBO.Data(sizeof(CUBE), CUBE, GL_STATIC_DRAW, 8);
   VBO.Pointer(3, 0);
   VBO.Pointer(3, 3);
   VBO.Pointer(2, 6);
   VAO.Unbind();
-  VBO.Unbind(GL_ARRAY_BUFFER);
+  VBO.Unbind();
 
   std::vector<glm::vec3> spherePos;
   auto indexes = GenerateSphere(spherePos, 20, 20, glm::vec3(5.0f));
 
+  auto RandPos = GenerateRandomPositions(5000);
+
   GL::VertexArrayObject VAOS;
-  GL::VertexBufferObject<GL_ARRAY_BUFFER> VBOS;
-  GL::VertexBufferObject EBOS;
+  GL::VertexBufferObject VBOS;
+  GL::Buffer EBOS(GL_ELEMENT_ARRAY_BUFFER);
   VAOS.Bind();
-  VBOS.Bind(GL_ARRAY_BUFFER);
-  VBOS.Data(GL_ARRAY_BUFFER, spherePos.size() * 3 * sizeof(float), &spherePos[0], GL_STATIC_DRAW, 9);
-  VBOS.Pointer(3, 0);
-  VBOS.Pointer(3, 3);
-  VBOS.Pointer(3, 6);
-  EBOS.Bind(GL_ELEMENT_ARRAY_BUFFER);
-  EBOS.Data(GL_ELEMENT_ARRAY_BUFFER, indexes.size() * sizeof(unsigned int), &indexes[0], GL_STATIC_DRAW);
+    VBOS.Bind();
+    VBOS.Data(spherePos.size() * 3 * sizeof(float), &spherePos[0], GL_STATIC_DRAW, 9);
+    VBOS.Pointer(3, 0);
+    VBOS.Pointer(3, 3);
+    VBOS.Pointer(3, 6);
+
+    EBOS.Bind();
+    EBOS.Data(indexes.size() * sizeof(unsigned int), &indexes[0], GL_STATIC_DRAW);
   VAOS.Unbind();
-  VBOS.Unbind(GL_ARRAY_BUFFER);
-  EBOS.Unbind(GL_ELEMENT_ARRAY_BUFFER);
+    VBOS.Unbind();
+    EBOS.Unbind();
+
+  GL::Buffer UBO(GL_SHADER_STORAGE_BUFFER);
+  UBO.Bind();
+    UBO.Data(RandPos.size() * sizeof(glm::mat4), &RandPos[0], GL_DYNAMIC_DRAW);
+    UBO.BindBase(0);
+  UBO.Unbind();
 
   GL::Shader gShader;
   {
@@ -141,14 +167,6 @@ int main() {
   ViewPos.identifier = Identifier(^^ViewPos);
   Log::err(gShader.GetUniform(ViewPos));
 
-  GL::Uniform<float> imageU;
-  imageU.identifier = Identifier(^^imageU);
-  Log::err(gShader.GetUniform(imageU));
-
-  GL::Uniform<float> imageV;
-  imageV.identifier = Identifier(^^imageV);
-  Log::err(gShader.GetUniform(imageV));
-
   GL::LightingMap Box;
   Box.identifier = Identifier(^^Box);
   Box.UpdateNames();
@@ -169,25 +187,13 @@ int main() {
   light.quadratic.value = 0.07f;
   Log::err(gShader.GetUniform(light));
 
-  std::vector<glm::vec4> pos;
-  constexpr float MIN = -15.0f;
-  constexpr float MAX = 15.0f;
-  for (int i = 0; i < 300; i++) {
-    std::random_device rd{};
-    std::mt19937 mt{rd()};
-    std::uniform_real_distribution<float> x(MIN,MAX),y(MIN,MAX),z(MIN,MAX), w(0.0f, 360.0f);
-    pos.push_back(glm::vec4(x(mt), y(mt), z(mt), w(mt)));
-  }
-
   float bufld[3] = {1.0f, 1.0f, 1.0f};
   float bufla[3] = {0.1f, 0.1f, 0.1f};
   float bufls[3] = {1.0f, 1.0f, 1.0f};
   float buflc = 1.0;
   float bufll = 0.0014;
   float buflq = 0.000007;
-  float bufu = 1.0f;
-  float bufv = 1.0f;
-  
+
 
   Display HUD(WND::Get());
   HUD.SetDisplay([&](){
@@ -198,8 +204,6 @@ int main() {
     ImGui::SliderFloat("Light Constant", &buflc, 0.0f, 1.0f);
     ImGui::SliderFloat("Light Linear", &bufll, 0.0f, 1.0f);
     ImGui::SliderFloat("Light Quadratic", &buflq, 0.0f, 1.0f);
-    ImGui::SliderFloat("U", &bufu, -10.0f, 10.0f);
-    ImGui::SliderFloat("V", &bufv, -10.0f, 10.0f);
 
     light.ambient.value = glm::vec3(bufla[0], bufla[1], bufla[2]);
     light.diffuse.value = glm::vec3(bufld[0], bufld[1], bufld[2]);
@@ -207,8 +211,6 @@ int main() {
     light.constant.value = buflc;
     light.linear.value = bufll;
     light.quadratic.value = buflq;
-    imageU.value = bufu;
-    imageV.value = bufv;
 
     ImGui::End();
   }, 150, 200, 5, 5);
@@ -243,45 +245,13 @@ int main() {
     Log::err(gShader.SetUniform(Projection));
     Log::err(gShader.SetUniform(ViewPos));
     Log::err(gShader.SetUniform(light));
-    Log::err(gShader.SetUniform(imageU));
-    Log::err(gShader.SetUniform(imageV));
     Model.value = glm::mat4(1.0f);
     
-    //for (auto& member : indexes) {
-    //  Model.value = glm::mat4(1.0f);
-    //  Model.value = glm::translate(Model.value, spherePos[member + 20.0f]);
-    //  Model.value = glm::scale(Model.value, glm::vec3(0.5f));
-    //  Log::err(gShader.SetUniform(Model));
-    //  glDrawArrays(GL_TRIANGLES, 0, 36);
-    //}
-
     VAOS.Bind();
-    //lShader.Use();
-    //light.position.value = glm::vec3(sin(glfwGetTime()), cos(glfwGetTime()), sin(cos(glfwGetTime())));
-    Model.value = glm::mat4(1.0f);
     Log::err(lShader.SetUniform(View));
     Log::err(lShader.SetUniform(Projection));
-
-    Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, glm::vec3(-15.0f, 0.0f, 0.0f));
-    Log::err(lShader.SetUniform(Model));
-    glDrawElements(GL_TRIANGLES, indexes.size(),GL_UNSIGNED_INT, nullptr);
-
-    Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, glm::vec3(0.0f, 0.0f, 0.0f));
-    Log::err(lShader.SetUniform(Model));
-    glPointSize(2.5f);
-    glDrawElements(GL_POINTS, indexes.size(),GL_UNSIGNED_INT, nullptr);
-
-    Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, glm::vec3(15.0f, 0.0f, 0.0f));
-    Log::err(lShader.SetUniform(Model));
-    glDrawElements(GL_LINES, indexes.size(),GL_UNSIGNED_INT, nullptr);
-
-    Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, glm::vec3(0.0f, 0.0f, 15.0f));
-    Log::err(lShader.SetUniform(Model));
-    glDrawArrays(GL_TRIANGLES, 0, spherePos.size());
+    glPolygonMode(GL_FRONT_AND_BACK, GL_LINES);
+    glDrawElementsInstanced(GL_LINES, indexes.size(), GL_UNSIGNED_INT, (void*)0, RandPos.size());
 
     HUD.Run();
   });

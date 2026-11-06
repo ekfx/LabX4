@@ -6,6 +6,6 @@
 namespace GL {
 
 typedef VertexArrayObject VAO;
-typedef VertexBufferObject<GL_ARRAY_BUFFER> VBO;
+typedef VertexBufferObject VBO;
 
 }

@@ -17,6 +17,8 @@ public:
   void Unbind() { glBindVertexArray(0); }
 
   operator GLuint() const noexcept { return id; }
+  VertexArrayObject& operator=(const VertexArrayObject&) = delete;
+  VertexArrayObject(const VertexArrayObject&) = delete;
 };
 
 } // namespace GL
