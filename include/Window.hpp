@@ -14,7 +14,7 @@ class WND
 {
   static constexpr int KEYBOARD_SIZE = 512;
   static constexpr int OPENGL_MAJOR_VERSION = 4;
-  static constexpr int OPENGL_MINOR_VERSION = 3;
+  static constexpr int OPENGL_MINOR_VERSION = 6;
 
 private:
   inline static GLFWwindow *PTR;
@@ -38,6 +38,7 @@ public:
   inline static double FRAMETIME;
   inline static Clock TIME;
 
+  static int  Init();
   static void Create(const std::string &title, const int &width, const int &height);
   static void Destroy();
 

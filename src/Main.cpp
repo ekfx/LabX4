@@ -1,292 +1,238 @@
+#include <iostream>
+#include <vector>
+
+#include <glm/common.hpp>
+#include <glm/trigonometric.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
+#include <glm/matrix.hpp>
+
 #include "Window.hpp"
 #include "Log.hpp"
-#include "Errors.hpp"
-#include "Camera.hpp"
 #include "Primitives.hpp"
-#include "Texture.hpp"
-#include "Image.hpp"
-#include "Display.hpp"
-#include "GL/Shader.hpp"
+#include "Camera.hpp"
 #include "GL/Buffer.hpp"
+#include "GL/Shader.hpp"
 
-#include <random>
+struct alignas(16) Light {
+  glm::vec4 vector; // set the w attribute to zero to indicate a direction.
+  glm::vec4 light;  // simpler because a real-game light almost only uses it.
+};
 
-void Input();
-Camera Cam;
+void LoadPair(GL::Shader& shader, const std::filesystem::path& vertex_path, const std::filesystem::path& frag_path);
 
-std::vector<unsigned int> GenerateSphere(std::vector<glm::vec3>& vertices, int nSectors, int nStacks, glm::vec3 radius) {
-    float deltaSectors = glm::radians(360.0f) / nSectors;
-    float deltaStacks = glm::radians(180.0f) / nStacks;
-    glm::vec3 vert;
- 
-    //int total_size = nStacks * nSectors * 6; // 6 vertices of two triangles
-    std::vector<unsigned int> index;
-    int stride = nSectors + 1; // because the zero is included
-   
-    for(int i = 0; i <= nStacks; i++) {
-        float phi = i * deltaStacks;
-        vert.y = (radius.y * cos(phi));
-        
-        for(int j = 0; j <= nSectors; j++) {
-            // Vertices
-            float theta = j * deltaSectors;
-            vert.x = (radius.x * sin(phi)) * cos(theta);
-            vert.z = (radius.z * sin(phi)) * sin(theta);
-            vertices.push_back(vert);
-            //vert = glm::normalize(vert);
-            vertices.push_back(vert);
-            vertices.push_back(glm::vec3((1.0f / nSectors) * j * vert.x * 0.15f, (1.0f / nStacks) * i, 1.0f));
+int main() {   
 
-            // Indexes
-            if (i < nStacks && j < nSectors) {  
-              // to not include the below stack thats no exist
-              index.push_back(j + 1 + ((i + 1) * stride));
-              index.push_back(j + ((i + 1) * stride));
-              index.push_back(j + (i * stride));
-            
-              index.push_back(j + 1 + ((i + 1) * stride));
-              index.push_back(j + (i * stride));
-              index.push_back(j + 1 + (i * stride));
-            }
-        }
-    }
-    
-    return index;
-}
-
-std::vector<glm::mat4> GenerateRandomPositions(const int& count) {
-  std::random_device rd{};
-  std::mt19937 mt{rd()};
-  std::uniform_real_distribution<float> x(-100.0f, 100.0f);
-  std::vector<glm::mat4> pos;
-  glm::mat4 tmp;
-  pos.reserve(sizeof(glm::mat4) * count);
-  for (int i = 0; i < count; i++) {
-    tmp = glm::mat4(1.0f);
-    tmp = glm::translate(tmp, glm::vec3(x(mt), x(mt), x(mt)));
-    pos.push_back(tmp);
-  }
-  return pos;
-}
-
-int main() {
-  WND::Create("LabX4", 1080, 1080);
-
-  glEnable(GL_MULTISAMPLE);
-  glEnable(GL_CULL_FACE);
-  glCullFace(GL_BACK);
-  glFrontFace(GL_CCW);
+  //////////////////////////////////////////////////////////////////////////////////////////
+  // Initialize
+  WND::Init();  // Initialize context, first of all
+  glfwWindowHint(GLFW_SAMPLES, 4);
+  WND::Create("LabX5", 800, 600);
   glfwSwapInterval(0);
+  glEnable(GL_MULTISAMPLE);
+  glEnable(GL_DEPTH_TEST);
+  glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
+
+  /////////////////////////////////////////////////////////////////////////////////////////
+  // Define Data
+
+  GL::VertexArrayObject VAO_cube;
+  GL::VertexBufferObject VBO_cube; 
 
   GL::VertexArrayObject VAO;
-  GL::VertexBufferObject VBO;
-  VAO.Bind();
-  VBO.Bind();
-  VBO.Data(sizeof(CUBE), CUBE, GL_STATIC_DRAW, 8);
-  VBO.Pointer(3, 0);
-  VBO.Pointer(3, 3);
-  VBO.Pointer(2, 6);
-  VAO.Unbind();
-  VBO.Unbind();
+  GL::VertexBufferObject VBO; 
+  GL::Buffer EBO(GL_ELEMENT_ARRAY_BUFFER);
+  GL::Buffer UBO(GL_UNIFORM_BUFFER);
+  GL::Buffer UBOL(GL_UNIFORM_BUFFER);
 
-  std::vector<glm::vec3> spherePos;
-  auto indexes = GenerateSphere(spherePos, 20, 20, glm::vec3(5.0f));
+  GL::Shader GlobalShader;
+  GL::Shader LightShader;
+  GL::Constant<glm::mat4> View(GL::VIEW), Projection(GL::PROJECTION), Model(GL::MODEL);
 
-  auto RandPos = GenerateRandomPositions(5000);
+  std::vector<glm::vec3> SphereVertices;
+  std::vector<unsigned int> SphereIndices;
+  std::vector<glm::mat4> SpherePositions;
+  std::vector<Light> CubeLights;
 
-  GL::VertexArrayObject VAOS;
-  GL::VertexBufferObject VBOS;
-  GL::Buffer EBOS(GL_ELEMENT_ARRAY_BUFFER);
-  VAOS.Bind();
-    VBOS.Bind();
-    VBOS.Data(spherePos.size() * 3 * sizeof(float), &spherePos[0], GL_STATIC_DRAW, 9);
-    VBOS.Pointer(3, 0);
-    VBOS.Pointer(3, 3);
-    VBOS.Pointer(3, 6);
+  Camera Cam;
+  
+  /////////////////////////////////////////////////////////////////////////////////////////
+  // Define Lambda
 
-    EBOS.Bind();
-    EBOS.Data(indexes.size() * sizeof(unsigned int), &indexes[0], GL_STATIC_DRAW);
-  VAOS.Unbind();
-    VBOS.Unbind();
-    EBOS.Unbind();
+  auto Loading    = [&]() {
+    SphereIndices = GenerateSphere(SphereVertices, 36, 36, glm::vec3(2.0f));
+    int k = 0;
+    for (int i = -10; i < 10; i++) {
+      for (int j = -10; j < 10; j++) {
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(j * 5.0f, 0.0f, i * 5.0f));
+        SpherePositions.push_back(model);
+        k++;
+        //SphereLights.push_back({glm::vec4(i * 2.0f, 10.0f, 0.0f, 1.0f), glm::vec4(1.0f)});
+      }
+      
+      CubeLights.push_back({glm::vec4(i * 10.0f, 10.0f, i * 10.0f, 1.0f), glm::vec4(1.0f)});
+    }
+    std::cout << k << std::endl;
 
-  GL::Buffer UBO(GL_SHADER_STORAGE_BUFFER);
-  UBO.Bind();
-    UBO.Data(RandPos.size() * sizeof(glm::mat4), &RandPos[0], GL_DYNAMIC_DRAW);
-    UBO.BindBase(0);
-  UBO.Unbind();
-
-  GL::Shader gShader;
-  {
-    GL::ShaderObject Fragment(GL_FRAGMENT_SHADER, "shaders/fsGlobal.glsl");
-    GL::ShaderObject Vertex(GL_VERTEX_SHADER, "shaders/vsGlobal.glsl");
-
-    gShader.Attach(Fragment);
-    gShader.Attach(Vertex);
-    if (gShader.Link() != ERR::SUCCESS) Log::errm(gShader.Info());
-      gShader.Detach(Fragment);
-      gShader.Detach(Vertex);
-  }
-
-  GL::Shader lShader;
-  { 
-    GL::ShaderObject Fragment(GL_FRAGMENT_SHADER, "shaders/fsLight.glsl");
-    GL::ShaderObject Vertex(GL_VERTEX_SHADER, "shaders/vsLight.glsl");
-
-    lShader.Attach(Fragment);
-    lShader.Attach(Vertex);
-    if (lShader.Link() != ERR::SUCCESS) Log::errm(lShader.Info());
-      lShader.Detach(Fragment);
-      lShader.Detach(Vertex);
-  }
-
-  GL::Texture SpecMapBox;
-  {
-    GL::Image img("assets/box_specular_map.png");
-    if (img.log != ERR::SUCCESS) Log::err(img.log);
-
-    SpecMapBox.Generate(GL_TEXTURE_2D, GL_TEXTURE0, 0, img);
-    if (SpecMapBox.Log() != ERR::SUCCESS) Log::err(SpecMapBox.Log());
-  }
-
-  GL::Texture DiffMapBox;
-  {
-    GL::Image img("assets/earth.png");
-    if (img.log != ERR::SUCCESS) Log::err(img.log);
-
-    DiffMapBox.Generate(GL_TEXTURE_2D, GL_TEXTURE1, 0, img);
-    if (DiffMapBox.Log() != ERR::SUCCESS) Log::err(DiffMapBox.Log());
-  }
-
-  // Constants dont have identifier, it means that will use a fixed location at the shaders
-  GL::Constant<glm::mat4> View(GL::LOC::VIEW);
-  GL::Constant<glm::mat4> Projection(GL::LOC::PROJECTION);
-  GL::Constant<glm::mat4> Model(GL::LOC::MODEL);
-
-  GL::Uniform<glm::vec3> ViewPos;
-  ViewPos.identifier = Identifier(^^ViewPos);
-  Log::err(gShader.GetUniform(ViewPos));
-
-  GL::LightingMap Box;
-  Box.identifier = Identifier(^^Box);
-  Box.UpdateNames();
-  Box.shininess.value = 64.0f;
-  Box.diffuse.value = DiffMapBox.Slot();
-  Box.specular.value = SpecMapBox.Slot();
-  Log::err(gShader.GetUniform(Box));
-
-  GL::Light light;
-  light.identifier = Identifier(^^light);
-  light.UpdateNames();
-  light.vec.value = glm::vec4(-0.2f, -1.0f, -0.3f, 0.0f);
-  light.ambient.value = glm::vec3(0.3f);
-  light.diffuse.value = glm::vec3(1.0f);
-  light.specular.value = glm::vec3(1.0f);
-  light.constant.value = 1.0f;
-  light.linear.value = 0.14f;
-  light.quadratic.value = 0.07f;
-  Log::err(gShader.GetUniform(light));
-
-  float bufld[3] = {1.0f, 1.0f, 1.0f};
-  float bufla[3] = {0.1f, 0.1f, 0.1f};
-  float bufls[3] = {1.0f, 1.0f, 1.0f};
-  float buflc = 1.0;
-  float bufll = 0.0014;
-  float buflq = 0.000007;
-
-
-  Display HUD(WND::Get());
-  HUD.SetDisplay([&](){
-    ImGui::Begin("Configurations");
-    ImGui::SliderFloat3("Light Ambient", bufla, 0.0f, 1.0f);
-    ImGui::SliderFloat3("Light Diffuse", bufld, 0.0f, 1.0f);
-    ImGui::SliderFloat3("Light Specular", bufls, 0.0f, 1.0f);
-    ImGui::SliderFloat("Light Constant", &buflc, 0.0f, 1.0f);
-    ImGui::SliderFloat("Light Linear", &bufll, 0.0f, 1.0f);
-    ImGui::SliderFloat("Light Quadratic", &buflq, 0.0f, 1.0f);
-
-    light.ambient.value = glm::vec3(bufla[0], bufla[1], bufla[2]);
-    light.diffuse.value = glm::vec3(bufld[0], bufld[1], bufld[2]);
-    light.specular.value = glm::vec3(bufls[0], bufls[1], bufls[2]);
-    light.constant.value = buflc;
-    light.linear.value = bufll;
-    light.quadratic.value = buflq;
-
-    ImGui::End();
-  }, 150, 200, 5, 5);
-
-
-
-  glEnable(GL_DEPTH_TEST);
-  //glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
-  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-  WND::Loop([&](){
-    // Essential
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    Input();
+    LoadPair(GlobalShader, "shaders/vsGlobal.glsl", "shaders/fsGlobal.glsl");
+    LoadPair(LightShader, "shaders/vsLight.glsl", "shaders/fsLight.glsl");
+    
     VAO.Bind();
+      VBO.Bind();
+      VBO.Data(SphereVertices.size() * sizeof(glm::vec3), &SphereVertices[0], GL_STATIC_DRAW, 9);
+      VBO.Pointer(3, 0);
+      VBO.Pointer(3, 3);
+      VBO.Pointer(3, 6);
 
+      EBO.Bind();
+      EBO.Data(SphereIndices.size() * sizeof(int), &SphereIndices[0], GL_STATIC_DRAW);
+    VAO.Unbind();
+      VBO.Unbind();
+      EBO.Unbind();
+
+    UBO.Bind();
+      UBO.Data(SpherePositions.size() * sizeof(glm::mat4), &SpherePositions[0], GL_DYNAMIC_DRAW);
+      UBO.BindBase(0);
+    UBO.Unbind();
+
+    UBOL.Bind();
+      UBOL.Data(CubeLights.size() * sizeof(Light), &CubeLights[0], GL_DYNAMIC_DRAW);
+      UBOL.BindBase(1);
+    UBOL.Unbind();
+
+    VAO_cube.Bind();
+      VBO_cube.Bind();
+      VBO_cube.Data(sizeof(CUBE), CUBE, GL_STATIC_DRAW, 8);
+      VBO_cube.Pointer(3, 0);
+      VBO_cube.Pointer(3, 3);
+      VBO_cube.Pointer(2, 6);
+    VAO_cube.Unbind();
+      VBO_cube.Unbind();
+  };
+
+  auto Processing = [&]() {
     Cam.Update(WND::ASPECT_RATIO);
-    light.vec.value = glm::vec4(Cam.GetPosition(), 1.0f);
     View.value = Cam.GetView();
     Projection.value = Cam.GetProjection();
-    Model.value = glm::mat4(1.0f);
-    ViewPos.value = Cam.GetPosition();
 
-    // Render
-    gShader.Use();
-    DiffMapBox.Activate();
-    DiffMapBox.Bind();
-    Log::err(gShader.SetUniform(Box));
-    SpecMapBox.Activate();
-    SpecMapBox.Bind();
-    Log::err(gShader.SetUniform(Box));
-    Log::err(gShader.SetUniform(View));
-    Log::err(gShader.SetUniform(Projection));
-    Log::err(gShader.SetUniform(ViewPos));
-    Log::err(gShader.SetUniform(light));
-    Model.value = glm::mat4(1.0f);
+    int i = 0; 
+    for (auto& m : CubeLights) {
+      m.vector = glm::vec4(sin(glfwGetTime()) * 10.0f * i, 10.0f, cos(glfwGetTime()) * 10.0f * i, 1.0f);
+      i++;
+    }
+    glBufferSubData(UBOL.GetTarget(), 0, CubeLights.size() * sizeof(Light), &CubeLights[0]);
+  };
+
+  auto Rendering  = [&]() {
+    //enfim, eu vou
+    //continuar no learnopengl,
+    //seguir a lore do stalker,
+    //criar minha demo e ir apri
+    //morando meu sistema de col
+    //isão e partir pra vulkan e 
+    //criar meu proprio VMA
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  
+    VAO_cube.Bind();
+    LightShader.Use();
+    Log::err(LightShader.SetUniform(View));
+    Log::err(LightShader.SetUniform(Projection));
+    for (auto& m : CubeLights) {
+      Model.value = glm::mat4(1.0f);
+      Model.value = glm::translate(Model.value, glm::vec3(m.vector));
+      Log::err(LightShader.SetUniform(Model));
+      glDrawArrays(GL_TRIANGLES, 0, 36);
+    }
+
     
-    VAOS.Bind();
-    Log::err(lShader.SetUniform(View));
-    Log::err(lShader.SetUniform(Projection));
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINES);
-    glDrawElementsInstanced(GL_LINES, indexes.size(), GL_UNSIGNED_INT, (void*)0, RandPos.size());
+    GlobalShader.Use();
+    Log::err(GlobalShader.SetUniform(View));
+    Log::err(GlobalShader.SetUniform(Projection));
+    Model.value = glm::mat4(1.0f);
+    Log::err(GlobalShader.SetUniform(Model));
+    VAO.Bind();
+    UBO.Bind();
+    UBOL.Bind();
+    glDrawElementsInstanced(GL_TRIANGLES, SphereIndices.size(), GL_UNSIGNED_INT, (void*)0, SpherePositions.size());
+  };
 
-    HUD.Run();
+  auto Input      = [&]() {
+
+    if (WND::KEYS.isTrue(GLFW_MOUSE_BUTTON_RIGHT)) {
+      glfwSetInputMode(WND::Get(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+      Cam.InCursor(WND::CURSOR_X, WND::CURSOR_Y);
+
+      if (WND::KEYS.isTrue(GLFW_KEY_LEFT_SHIFT))
+        Cam.SetSpeed(FASTER);
+      else 
+        Cam.SetSpeed(DEFAULT);
+  
+      if (WND::KEYS.isTrue(GLFW_KEY_W))
+        Cam.InMove(FORWARD, WND::FRAMETIME);
+
+      if (WND::KEYS.isTrue(GLFW_KEY_A))
+        Cam.InMove(LEFT, WND::FRAMETIME);
+
+      if (WND::KEYS.isTrue(GLFW_KEY_S))
+        Cam.InMove(BACKWARD, WND::FRAMETIME);
+
+      if (WND::KEYS.isTrue(GLFW_KEY_D))
+        Cam.InMove(RIGHT, WND::FRAMETIME);
+
+      if (WND::KEYS.isTrue(GLFW_KEY_Q))
+        Cam.InMove(DOWN, WND::FRAMETIME);
+
+      if (WND::KEYS.isTrue(GLFW_KEY_E))
+        Cam.InMove(UP, WND::FRAMETIME);
+
+    } else {
+      glfwSetInputMode(WND::Get(), GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+    }
+  };
+
+  auto Release    = [&]() {
+    VBO.Destroy();
+    VAO.Destroy();
+    UBO.Destroy();
+    EBO.Destroy();
+    SphereVertices.clear();
+    SphereIndices.clear();
+    SpherePositions.clear();
+  };
+ 
+  /////////////////////////////////////////////////////////////////////////////////////////
+  // Data
+  Loading();
+
+  /////////////////////////////////////////////////////////////////////////////////////////
+  // Loop
+  WND::Loop([&](){
+    Input();
+    Processing();
+    Rendering();
   });
+
+  //////////////////////////////////////////////////////////////////////////////////////////
+  // Releases
+  Release();
   WND::Destroy();
+
+  return 0;
 }
 
-void Input() {
-  if (WND::KEYS.isTrue(GLFW_MOUSE_BUTTON_RIGHT)) {
-    glfwSetInputMode(WND::Get(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-    Cam.InCursor(WND::CURSOR_X, WND::CURSOR_Y);
-  } else {
-    glfwSetInputMode(WND::Get(), GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-  }
+void LoadPair(GL::Shader& shader, const std::filesystem::path& vertex_path, const std::filesystem::path& frag_path) {
+  GL::ShaderObject vert(GL_VERTEX_SHADER, vertex_path);
+  if (vert.Error() != ERR::SUCCESS) Log::errf(vert.Error(), vert.Info());
 
+  GL::ShaderObject frag(GL_FRAGMENT_SHADER, frag_path);
+  if (frag.Error() != ERR::SUCCESS) Log::errf(frag.Error(), frag.Info());
 
-  if (WND::KEYS.isTrue(GLFW_KEY_W))
-    Cam.InMove(FORWARD,WND::FRAMETIME);
-  
-  if (WND::KEYS.isTrue(GLFW_KEY_A))
-    Cam.InMove(LEFT,WND::FRAMETIME);
+  shader.Attach(vert);
+  shader.Attach(frag);
+  shader.Link();
+  shader.Detach(vert);
+  shader.Detach(frag);
 
-  if (WND::KEYS.isTrue(GLFW_KEY_S))
-    Cam.InMove(BACKWARD,WND::FRAMETIME);
-
-  if (WND::KEYS.isTrue(GLFW_KEY_D))
-    Cam.InMove(RIGHT,WND::FRAMETIME);
-
-  if (WND::KEYS.isTrue(GLFW_KEY_E))
-    Cam.InMove(UP,WND::FRAMETIME);
-
-  if (WND::KEYS.isTrue(GLFW_KEY_Q))
-    Cam.InMove(DOWN,WND::FRAMETIME);
-
-  if (WND::KEYS.isTrue(GLFW_KEY_LEFT_SHIFT))
-    Cam.SetSpeed(FASTER);
-  else
-    Cam.SetSpeed(DEFAULT);
+  if (shader.Error() != ERR::SUCCESS) Log::errf(shader.Error(), shader.Info());
 }

@@ -106,11 +106,11 @@ void Camera::InScroll(const float &xoffset, const float &yoffset)
 void Camera::SetSpeed(const int &speed_mode)
 {
   if (speed_mode == FASTER)
-    speed = 15.0f;
+    speed = 30.0f;
   else if (speed_mode == SLOWER)
-    speed = 1.25f;
+    speed = 6.25f;
   else if (speed_mode == DEFAULT)
-    speed = 2.5f;
+    speed = 15.0f;
 }
 
 void Camera::Set(const int &which, const float &value)

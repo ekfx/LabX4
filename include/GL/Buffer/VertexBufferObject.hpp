@@ -22,6 +22,11 @@ public:
   Buffer() {};
 
   ~Buffer() { 
+    // only deletes if isnt equal to zero
+    if (id != 0) glDeleteBuffers(1, &id); 
+  }
+
+  void Destroy() { 
     if (id != 0) glDeleteBuffers(1, &id); 
   }
 

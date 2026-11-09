@@ -30,36 +30,45 @@ void WND::mouse_button_callback(GLFWwindow *window, int button, int action, int 
     KEYS.setBit(button, false);
 }
 
-void WND::Create(const std::string &title, const int &width, const int &height)
-{
-  glfwInit();
-  glfwWindowHint(GLFW_SAMPLES, 4);
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, OPENGL_MAJOR_VERSION);
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, OPENGL_MINOR_VERSION);
+int WND::Init() { // created to put hints before window creation
+  int stat = glfwInit();
+  if (stat == GLFW_TRUE) { // it already call glfwTerminate if went wrong
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, OPENGL_MAJOR_VERSION);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, OPENGL_MINOR_VERSION);
 #ifdef __APPLE__
-  glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
-
-  PTR = glfwCreateWindow((int)width, (int)height, title.c_str(), nullptr,
-                         nullptr);
-  WIDTH = width;
-  HEIGHT = height;
-  ASPECT_RATIO = width / height;
-
-  if (PTR == nullptr)
-  {
-    Log::err(ERR::FAILED_CREATE_WINDOW);
+    return stat;
+  } else {
+    return stat;
   }
+}
 
-  glfwMakeContextCurrent(PTR);
-  glfwSetKeyCallback(PTR, keyboard_callback);
-  glfwSetMouseButtonCallback(PTR, mouse_button_callback);
-  glfwSetFramebufferSizeCallback(PTR, framebuffer_size_callback);
-  glfwSetScrollCallback(PTR, scroll_callback);
-
-  if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
-  {
-    Log::err(ERR::FAILED_LOAD_GL_LOADER);
+void WND::Create(const std::string &title, const int &width, const int &height)
+{ 
+  if (glfwInit() == GLFW_TRUE) {  // checks if the init has been successfull
+    PTR = glfwCreateWindow((int)width, (int)height, title.c_str(), nullptr, nullptr);
+    WIDTH = width;
+    HEIGHT = height;
+    ASPECT_RATIO = width / height;
+   
+    if (PTR == nullptr)
+    {
+      Log::err(ERR::FAILED_CREATE_WINDOW);
+    }
+   
+    glfwMakeContextCurrent(PTR);
+    glfwSetKeyCallback(PTR, keyboard_callback);
+    glfwSetMouseButtonCallback(PTR, mouse_button_callback);
+    glfwSetFramebufferSizeCallback(PTR, framebuffer_size_callback);
+    glfwSetScrollCallback(PTR, scroll_callback);
+   
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
+    {
+      Log::err(ERR::FAILED_LOAD_GL_LOADER);
+    }
+  } else {
+    Log::err(ERR::FAILED_INITIALIZE_WINDOW);
   }
 }
 

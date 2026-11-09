@@ -26,8 +26,9 @@ enum class ERR : std::uint16_t
   STRUCT_NOT_FOUND_TO_SET         = 0x0037,
 
   // Window
-  FAILED_CREATE_WINDOW            = 0x0040,
-  FAILED_LOAD_GL_LOADER           = 0x0041,
+  FAILED_INITIALIZE_WINDOW        = 0x0040,
+  FAILED_CREATE_WINDOW            = 0x0041,
+  FAILED_LOAD_GL_LOADER           = 0x0042,
 
   // Texture
   FAILED_TO_LOAD_IMAGE            = 0x0050,

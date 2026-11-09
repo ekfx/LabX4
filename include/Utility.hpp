@@ -114,5 +114,3 @@ std::vector<unsigned long long> FindNearElements(const std::vector<T>& array, co
     }
     return founds;
 }
-
-
