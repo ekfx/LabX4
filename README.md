@@ -69,3 +69,8 @@ v1.1:
 
 v1.2:
 ![v1.2](assets/checkpoints/v1.2.png)
+
+---
+
+v1.3:
+![v1.3](assets/checkpoints/v1.3.png)
