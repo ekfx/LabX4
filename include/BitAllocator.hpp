@@ -4,7 +4,7 @@
 #include <cstddef>
 
 template <size_t numbers_of_bits>
-struct Bit
+struct BitAllocator
 {
   static_assert((numbers_of_bits % 2) == 0, "NUMBERS_OF_BITS_MUST_BE_FROM_2_BASE");
 
@@ -15,7 +15,7 @@ struct Bit
   memory_filler data[bit_array_size]{0};
 
   // Constructor
-  Bit(const bool value = false) noexcept
+  BitAllocator(const bool value = false) noexcept
   {
     if (value)
     {

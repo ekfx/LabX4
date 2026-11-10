@@ -8,7 +8,7 @@
 #include <glm/vec3.hpp>
 #include "Errors.hpp"
 
-std::string Load(const std::filesystem::path &path, ERR& log) noexcept
+inline std::string Load(const std::filesystem::path &path, ERR& log) noexcept
 {
   std::ifstream file;
 
@@ -43,12 +43,12 @@ std::string Load(const std::filesystem::path &path, ERR& log) noexcept
   file.close();
 }
 
-consteval std::string_view Identifier(std::meta::info target) {
+inline consteval std::string_view Identifier(std::meta::info target) {
   return std::meta::identifier_of(target);
 }
 
 template<typename T>
-unsigned long long FindElement(const std::vector<T>& array, T target, T box) {
+inline unsigned long long FindElement(const std::vector<T>& array, T target, T box) {
     bool has_found = false;
     unsigned long long bot = 0;
     unsigned long long top = array.size()-1;
@@ -72,7 +72,7 @@ unsigned long long FindElement(const std::vector<T>& array, T target, T box) {
 
 
 template<typename T>
-std::vector<unsigned long long> FindNearElements(const std::vector<T>& array, const T& target, const T& box) {
+inline std::vector<unsigned long long> FindNearElements(const std::vector<T>& array, const T& target, const T& box) {
     bool has_found = false;
     unsigned long long bot = 0;
     unsigned long long top = array.size()-1;

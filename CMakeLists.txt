@@ -41,10 +41,21 @@ target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
 ################################################################################
 
-file(GLOB PROJECT_SOURCES "src/*.cpp")
+# file(GLOB PROJECT_SOURCES "src/*.cpp")
 
 add_executable(${PROJECT_NAME}
-    ${PROJECT_SOURCES}
+    src/Main.cpp
+    src/Application.cpp
+    src/Clock.cpp
+    src/ShaderProgram.cpp
+    src/Camera.cpp
+    src/Display.cpp
+    src/Game.cpp
+    src/Image.cpp
+    src/Keyboard.cpp
+    src/Mouse.cpp
+    src/Texture.cpp
+    src/Window.cpp
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE

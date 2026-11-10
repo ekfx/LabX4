@@ -7,7 +7,7 @@
 // I made this file just to not pollute the
 // main file with cube data.
 
-float CUBE[] = {
+inline float CUBE[] = {
     // X    Y      Z      NmX    NmY    NmZ   U     V
     -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f, 0.0f, 0.0f,     
      0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f, 1.0f, 0.0f,     
@@ -52,7 +52,7 @@ float CUBE[] = {
     -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f, 0.0f, 1.0f,     
 };
 
-std::vector<unsigned int> GenerateSphere(std::vector<glm::vec3>& vertices, int nSectors, int nStacks, glm::vec3 radius) {
+inline std::vector<unsigned int> GenerateSphere(std::vector<glm::vec3>& vertices, int nSectors, int nStacks, glm::vec3 radius) {
   float deltaSectors = glm::radians(360.0f) / nSectors;
   float deltaStacks = glm::radians(180.0f) / nStacks;
   glm::vec3 vert;

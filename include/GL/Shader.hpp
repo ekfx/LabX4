@@ -1,11 +1,12 @@
 #pragma once
 
+#include "Shader/ShaderData.hpp"
 #include "Shader/ShaderObject.hpp"
 #include "Shader/ShaderProgram.hpp"
 
 namespace GL {
   // Change it as you want
-  enum LOC : GLuint {
+  enum LOC : GLint {
     MODEL         = 0,
     VIEW          = 1,
     PROJECTION    = 2,

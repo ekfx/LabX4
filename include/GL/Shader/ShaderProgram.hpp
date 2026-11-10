@@ -37,7 +37,9 @@ public:
   Shader();
   ~Shader();
 
-  void Use() { glUseProgram(id);}
+  void Use();
+  void Destroy();
+  void SetProgram(GLint id_);
 
   void Attach(GLuint ids);
   ERR Link();
@@ -58,39 +60,6 @@ public:
   Shader(const Shader&) = delete;
 };
 
-Shader::Shader() 
-{
-  id = glCreateProgram();
-}
-
-Shader::~Shader() 
-{
-  if (id != 0) 
-    glDeleteProgram(id);
-}
-
-void Shader::Attach(GLuint ids) {
-  glAttachShader(id, ids);
-}
-
-ERR Shader::Link() {
-  glLinkProgram(id);
-
-  int success;
-  glGetProgramiv(id, GL_LINK_STATUS, &success);
-  if (!success) {
-    char ibuffer[2048];
-    glGetProgramInfoLog(id, 2048, NULL, ibuffer);
-    infoLog = std::string(ibuffer);
-    return ERR::SHADER_LINK_ERROR;
-  } else {
-    return ERR::SUCCESS;
-  }
-}
-
-void Shader::Detach(GLuint ids) {
-  glDetachShader(id, ids);
-}
 
 template<GPU_DATA T>
 inline ERR Shader::SetUniform(const T& data) {

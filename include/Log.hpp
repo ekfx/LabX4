@@ -22,7 +22,6 @@ public:
   inline static void notify(const std::string& message = "Notification", const std::string& title = "App");
 
   // as I saw this already make the path correct fot the system
-  inline static void save(const std::vector<std::string>& filters = {"All Files", "*"}, const std::string& default_path = ".");
   inline static std::string dir(const std::string& default_path = pfd::path::home(), const pfd::opt& options = pfd::opt::none);
   inline static std::string file(const std::vector<std::string>& filters = {"All Files", "*"}, const std::string& default_path = pfd::path::home());
 };
