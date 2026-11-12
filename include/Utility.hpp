@@ -78,22 +78,21 @@ inline unsigned long long FindElement(const std::vector<T>& array, T target, T b
 
 
 template<typename T>
-std::vector<long long> Nearby(const std::vector<T>& array, T target_, T box) {
-  T target = target_;
-  T interval = box;
+std::vector<long long> Nearby(const std::vector<T>& array, T target, T box) {
   long long max = array.size()-1;
   long long min = 0;
   long long guess = (int)(max / 2);
-  long long maxBound = target + interval;
-  long long minBound = target - interval;
+  long long maxBound = target + box;
+  long long minBound = target - box;
   T current = array[guess];
   
   long long down, up;
   std::vector<long long> list;
-  
+  long long maxLaps = std::log2(array.size()) + (array.size() * 0.1);
+  long long counter = 0;
+
   while(true) {
     current = array[guess];
-    std::cout << guess << " - " << array.size() << std::endl;
     if (current >= minBound && current <= maxBound) {
       list.push_back(guess);
       up = guess + 1;
@@ -129,8 +128,21 @@ std::vector<long long> Nearby(const std::vector<T>& array, T target_, T box) {
         guess = max * 0.5;
       }
     }
-    
-    if (guess <= 0) break;
+    counter++;
+    if (guess <= 0 || counter > maxLaps) break;
+
+    std::cout << ", target...: " << target
+              << ", box......: " << box 
+              << ", max......: " << max 
+              << ", min......: " << min 
+              << ", guess....: " << guess 
+              << ", maxBound.: " << maxBound 
+              << ", minBound.: " << minBound 
+              << ", current..: " << current 
+              << ", down.....: " << down 
+              << ", up.......: " << up 
+              << ", maxLaps..: " << maxLaps 
+              << ", counter..: " << counter << "\n";
   }
   
   return list;

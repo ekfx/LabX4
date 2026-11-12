@@ -57,7 +57,7 @@ public:
   }
 
   const std::string& Info() noexcept { return infoLog; }
-  const ERR& Error()        noexcept { return log; }
+  const ERR& Log()        noexcept { return log; }
   operator const GLuint&()  noexcept { return id; }
 
   ShaderObject& operator=(const ShaderObject&) = delete;

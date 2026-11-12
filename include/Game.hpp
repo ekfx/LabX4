@@ -9,19 +9,44 @@
 #include "GL/Shader.hpp"
 #include "Camera.hpp"
 
+/*
+  * i_ index
+  * s_ shader
+  * b_ vertex buffer
+  * a_ array buffer
+  * e_ element array buffer
+  * v_ vertices
+  * t_ texture
+*/
+
 class Game : public Application {
 private:
+  // Global
+  GL::Constant<glm::mat4> Model, View, Projection;
   GL::Shader s_global;
+
+  // Cube
   GL::VertexBufferObject b_cube;
   GL::VertexArrayObject a_cube;
   GL::Texture t_cube_diffuse, t_cube_specular;
-  GL::Constant<glm::mat4> Model, View, Projection, TextureSlot;
-  GL::Uniform<int> Color;
-  Camera Cam;
 
-  std::vector<float> x,y,z;
-  std::vector<long long> sx,sy,sz;
-  unsigned int size;
+  // Sphere
+  std::vector<unsigned int> i_sphere;
+  std::vector<glm::vec3> v_sphere;
+  GL::VertexBufferObject b_sphere;
+  GL::VertexArrayObject a_sphere;
+  GL::Buffer e_sphere;
+
+  // Models
+  std::vector<glm::mat4> Models;
+
+  // Lighting
+  GL::Light light;
+  GL::Uniform<glm::vec3> ViewPos;
+  GL::LightingMap Box;
+
+  // Viewer
+  Camera Cam;
 
 public:
   void Loading();

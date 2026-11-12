@@ -33,6 +33,18 @@ void GL::Texture::Generate(const int &texture_target, const int &texture_slot, i
   }
 }
 
+GL::Texture::Texture() {};
+
+GL::Texture::~Texture()
+{
+  Destroy();
+}
+
+void GL::Texture::Destroy()
+{
+  if (id != 0) glDeleteTextures(1, &id);
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Private
 
@@ -59,30 +71,8 @@ GL::Texture::Texture(const int &texture_target, const int &texture_slot, int &wi
   Generate(texture_target, texture_slot, width, height, depth, data);
 }
 
-template <IMAGE T>
-GL::Texture::Texture(const int &texture_target, const int &texture_slot, const int &depth, T &img)
-{
-  Generate(texture_target, texture_slot, img.width, img.height, depth, img.data);
-}
-
-GL::Texture::Texture() {};
-
-template <IMAGE T>
-void GL::Texture::Generate(const int &texture_target, const int &texture_slot, const int &depth, T &img)
-{
-  Generate(texture_target, texture_slot, img.width, img.height, depth, img.data);
-}
-
 ERR GL::Texture::Log() { 
   return log; 
 }
 
-GL::Texture::~Texture()
-{
-  Destroy();
-}
 
-void GL::Texture::Destroy()
-{
-  if (id != 0) glDeleteTextures(1, &id);
-}

@@ -1,4 +1,4 @@
-![SphereDemo](assets/checkpoints/sphere.gif)
+![Marmor](assets/checkpoints/v1.4.png)
 
 # LabX4
 A Laboratory Series that I started 9/21/2026. Inspired in S.T.A.L.K.E.R. acronyms for the lore experiments, I used it to create a linear progress between my learning in Compute Graphics, Physics, Low-level, machine understanding, memory, CPU and Cache, GPU, RAM and others.
@@ -39,17 +39,22 @@ Some instructions to know about the code and compile.
 * Assimp (but not used yet)
 
 ### Classes and Structures
+* Application
+* Game (inherit from Application)
 * Window
 * Camera
 * ShaderProgram
 * ShaderObject
-* Uniform, Constant and Material
+* Uniforms (Constant, Material, Light, LightingMap and others)
+* Keyboard
+* Mouse
 * Display
 * Image
 * Texture
 * ERR
 * VertexArrayObject
 * VertexBufferObject
+* Buffer (OpenGL buffers)
 * Clock
 
 ### How to compile
@@ -59,7 +64,7 @@ mkdir build && cmake -S . && cmake -B build && cmake --build build && ./build/La
 ```
 
 # About Artificial Intelligence usage
-Yes, I used, but not to write the code, generally I used to documentation, to good practices about architecture, some times to creative leisure. But never to rent my knowledge and reasoning, the only times I do that is when I have the problem, and for hours I couldn't resolve, and I let the AI help me, except by it, I always try to not use to write, create or think for me to create the code.
+Yes, I used, but not to write the code, generally I used to documentation, to good practices about architecture, some times to creative leisure. But never to rent my knowledge and reasoning, the only times I do that is when I have the problem, and for hours I couldn't resolve, and I let the AI help me, except by it, I always try to not use to write, create or think for me to create the code. Now I'm using AdGuard DNS to block my access to AIs and avoid the use and improve my own capacity of search for resources and solve problems from scratch (or almost).
 
 # Checkpoints by Version
 v1.1:
@@ -74,3 +79,8 @@ v1.2:
 
 v1.3:
 ![v1.3](assets/checkpoints/v1.3.png)
+
+---
+
+v1.4:
+![v1.4](assets/checkpoints/v1.4.png)

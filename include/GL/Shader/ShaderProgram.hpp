@@ -73,11 +73,11 @@ inline ERR Shader::SetUniform(const T& data) {
       return ERR::SUCCESS;
     }  
   } else if constexpr (std::is_same_v<T, GL::Light>) {
-    if (SetUniform(data.vec) != ERR::SUCCESS  ||
+    if (SetUniform(data.vec)        != ERR::SUCCESS  ||
         SetUniform(data.ambient)    != ERR::SUCCESS ||
         SetUniform(data.diffuse)    != ERR::SUCCESS ||
         SetUniform(data.specular)   != ERR::SUCCESS ||
-        SetUniform(data.constant)  != ERR::SUCCESS ||
+        SetUniform(data.constant)   != ERR::SUCCESS ||
         SetUniform(data.linear)     != ERR::SUCCESS ||
         SetUniform(data.quadratic)  != ERR::SUCCESS) 
     { 

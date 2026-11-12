@@ -8,19 +8,56 @@ void Game::Loading() {
   Model.location = GL::MODEL;
   View.location = GL::VIEW;
   Projection.location = GL::PROJECTION;
-  TextureSlot.location = GL::TEXTURE_SLOT;
 
   {
-    GL::ShaderObject vert(GL_VERTEX_SHADER, "shaders/vsLight.glsl");
-    GL::ShaderObject frag(GL_FRAGMENT_SHADER, "shaders/fsLight.glsl");
+    GL::Image img("assets/stone_specular_map.png");
+    if (img.log != ERR::SUCCESS) Log::err(img.log);
+    t_cube_diffuse.Generate(GL_TEXTURE_2D, GL_TEXTURE0, 0, img);
+    if (t_cube_diffuse.Log() != ERR::SUCCESS) Log::err(t_cube_diffuse.Log());
+  }
+
+  {
+    GL::Image img("assets/stone_diffuse_map.png");
+    if (img.log != ERR::SUCCESS) Log::err(img.log);
+    t_cube_specular.Generate(GL_TEXTURE_2D, GL_TEXTURE1, 0, img);
+    if (t_cube_specular.Log() != ERR::SUCCESS) Log::err(t_cube_specular.Log());
+  }
+
+  {
+    GL::ShaderObject vert(GL_VERTEX_SHADER, "shaders/vertexShaderObject.glsl");
+    if (vert.Log() != ERR::SUCCESS) Log::errf(vert.Log(), vert.Info());
+
+    GL::ShaderObject frag(GL_FRAGMENT_SHADER, "shaders/fragmentShaderObject.glsl");
+    if (frag.Log() != ERR::SUCCESS) Log::errf(frag.Log(), frag.Info());
+
     s_global.Attach(vert);
     s_global.Attach(frag);
-    Log::err(s_global.Link());
+    auto err = s_global.Link();
+    if (err != ERR::SUCCESS) Log::errf(err, s_global.Info());
     s_global.Detach(vert);
     s_global.Detach(frag);
+  }
 
-    Color.identifier = Identifier(^^Color);
-    s_global.GetUniform(Color);
+  {
+    Box.identifier = Identifier(^^Box);
+    Box.UpdateNames();
+    Box.diffuse.value = t_cube_diffuse.Slot();
+    Box.specular.value = t_cube_specular.Slot();
+    Box.shininess.value = 16;
+    s_global.GetUniform(Box);
+
+    light.identifier = Identifier(^^light);
+    light.UpdateNames();
+    light.diffuse.value = light.specular.value = glm::vec4(1.0f);
+    light.ambient.value = glm::vec4(0.2f);
+    light.constant.value = 1.0f;
+    light.linear.value = 0.09f;
+    light.quadratic.value = 0.032f;
+    light.vec.value = glm::vec4(2.0f);
+    s_global.GetUniform(light);
+
+    ViewPos.identifier = Identifier(^^ViewPos);
+    s_global.GetUniform(ViewPos);
   }
 
   a_cube.Bind();
@@ -31,6 +68,34 @@ void Game::Loading() {
     b_cube.Pointer(2, 6);
   a_cube.Unbind();
     b_cube.Unbind();
+
+  i_sphere = GenerateSphere(v_sphere, 25, 25, glm::vec3(1.5f));
+
+  a_sphere.Bind();
+    b_sphere.Bind();
+    b_sphere.Data(v_sphere.size() * sizeof(glm::vec3), &v_sphere[0], GL_STATIC_DRAW, 9);
+    b_sphere.Pointer(3, 0);
+    b_sphere.Pointer(3, 3);
+    b_sphere.Pointer(3, 6);
+
+    e_sphere.SetTarget(GL_ELEMENT_ARRAY_BUFFER);
+    e_sphere.Bind();
+    e_sphere.Data(i_sphere.size() * sizeof(unsigned int), &i_sphere[0], GL_STATIC_DRAW);
+  a_sphere.Unbind();
+    b_sphere.Unbind();
+    e_sphere.Unbind();
+
+  glm::mat4 m = glm::mat4(1.0f);
+  for (int i = 0; i < 200; i++) {
+    std::random_device rd{};
+    std::mt19937 mt{rd()};
+    std::uniform_real_distribution<float> pos(-10.0f, 10.0f);
+    m = glm::mat4(1.0f);
+    m = glm::translate(m, glm::vec3(pos(mt), pos(mt), pos(mt)));
+    m = glm::rotate(m, pos(mt) * 5.0f, glm::vec3(pos(mt) * 0.09, pos(mt) * 0.09, pos(mt) * 0.09));
+    Models.push_back(m);
+  }
+
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -38,17 +103,11 @@ void Game::Loading() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void Game::Initialize() {
+  glfwSwapInterval(0);
   Loading();
-  glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
-  glEnable(GL_DEPTH_TEST);
-
-  for (int i = 0; i < 100; i++) {
-    for (int j = 0; j < 100; j++) {
-      x.push_back(i + 0.1f);
-      y.push_back(0.0f);
-      z.push_back(j + 0.1f);
-    }
-  }
+  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+  glEnable(GL_DEPTH_TEST); 
+  glEnable(GL_MULTISAMPLE);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -69,6 +128,7 @@ void Game::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {Cam.SetSpeed(FASTER);} 
     else { Cam.SetSpeed(DEFAULT);}
   } else {
+    glfwSetCursorPos(GetWindow(), 0.0, 0.0);
     glfwSetInputMode(GetWindow(), GLFW_CURSOR, GLFW_CURSOR_NORMAL);
   }
 }
@@ -82,22 +142,8 @@ void Game::Processing(float frametime) {
   View.value = Cam.GetView();
   Projection.value = Cam.GetProjection();
   Model.value = glm::mat4(1.0f);
-
-  sx = Nearby(x, Cam.GetPosition().x, 2.0f);
-  sy = Nearby(x, Cam.GetPosition().y, 2.0f);
-  sz = Nearby(x, Cam.GetPosition().z, 2.0f);
-
-  int greater[3] = {sx.size(), sy.size(), sz.size()};
-  int chosen = 0;
-  for (int i = 0; i < 3; i++) {
-    if (chosen < greater[i]) {
-      chosen = i;
-    }
-  }
-  
-  sx.resize(greater[chosen], 0.0f);
-  sy.resize(greater[chosen], 0.0f);
-  sz.resize(greater[chosen], 0.0f);
+  light.vec.value = glm::vec4(Cam.GetPosition(), 1.0f);
+  ViewPos.value = Cam.GetPosition();
 }
 
 void Game::Rendering() {
@@ -105,26 +151,29 @@ void Game::Rendering() {
 
   a_cube.Bind();
   s_global.Use();
-  s_global.SetUniform(View);
   s_global.SetUniform(Projection);
-  for (int i = 0; i < x.size(); i++) {
-    Color.value = 0;
-    s_global.SetUniform(Color);
-    Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, glm::vec3(x[i], y[i], z[i]));
-    s_global.SetUniform(Model);
-    glDrawArrays(GL_TRIANGLES, 0, 36);     
+  s_global.SetUniform(View);
 
-  }
+  t_cube_diffuse.Bind();
+  t_cube_diffuse.Activate();
 
-  Color.value = 1;
-  for (int k = 0; k < sx.size(); k++) {
-    s_global.SetUniform(Color);
-    Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, glm::vec3(x[sx[k]], y[sy[k]] + 1.0f, z[sz[k]]));
-    s_global.SetUniform(Model);
+  t_cube_specular.Bind();
+  t_cube_specular.Activate();
+
+  Log::err(s_global.SetUniform(ViewPos));
+  Log::err(s_global.SetUniform(Box));
+  Log::err(s_global.SetUniform(light));
+
+  for (auto& m : Models) {
+    Model.value = m;
+    Log::err(s_global.SetUniform(Model));
     glDrawArrays(GL_TRIANGLES, 0, 36);
   }
+
+  Model.value = glm::mat4(1.0f);
+  s_global.SetUniform(Model);
+  a_sphere.Bind();
+  //glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0);
 
   a_cube.Unbind();
 }

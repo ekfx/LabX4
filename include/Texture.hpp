@@ -33,13 +33,19 @@ public:
   void Destroy();
 
   template <IMAGE T>
-  Texture(const int &texture_target, const int &texture_slot, const int &depth, T &img);
+  Texture(const int &texture_target, const int &texture_slot, const int &depth, T &img)
+  {
+    Generate(texture_target, texture_slot, img.width, img.height, depth, img.data);
+  }
   Texture(const int &texture_target, const int &texture_slot, int &width, int &height, const int &depth, void *data);
   Texture();
   ~Texture();
 
   template <IMAGE T>
-  void Generate(const int &texture_target, const int &texture_slot, const int &depth, T &img);
+  void Generate(const int &texture_target, const int &texture_slot, const int &depth, T &img)
+  {
+    Generate(texture_target, texture_slot, img.width, img.height, depth, img.data);
+  }
 
   ERR Log();
   

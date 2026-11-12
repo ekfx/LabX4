@@ -26,6 +26,10 @@ public:
     if (id != 0) glDeleteBuffers(1, &id); 
   }
 
+  void SetTarget(const GLint& target_) {
+    target = target_;
+  }
+
   void Destroy() { 
     if (id != 0) glDeleteBuffers(1, &id); 
   }
