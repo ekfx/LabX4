@@ -9,23 +9,21 @@
 #include "GL/Shader.hpp"
 #include "Camera.hpp"
 
-typedef size_t ID;
-
 class Game : public Application {
 private:
-  std::vector<GL::Shader*> Shaders;
-  std::vector<GL::VertexArrayObject*> VAOs;
-  std::vector<GL::VertexBufferObject*> VBOs;
-
-  ID vao_cube = 0;
-  ID vbo_cube = 0;
-  ID global_shader = 0;
-  GL::Constant<glm::mat4>* Model, *View, *Projection;
-  
+  GL::Shader s_global;
+  GL::VertexBufferObject b_cube;
+  GL::VertexArrayObject a_cube;
+  GL::Texture t_cube_diffuse, t_cube_specular;
+  GL::Constant<glm::mat4> Model, View, Projection, TextureSlot;
+  GL::Uniform<int> Color;
   Camera Cam;
 
+  std::vector<float> x,y,z;
+  std::vector<long long> sx,sy,sz;
+  unsigned int size;
+
 public:
-  void Allocate();
   void Loading();
 
   void Initialize() override;

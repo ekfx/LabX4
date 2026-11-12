@@ -11,8 +11,8 @@ private:
 
 public:
   VertexArrayObject() { glGenVertexArrays(1, &id); }
-  ~VertexArrayObject() { if (id != 0) glDeleteVertexArrays(1, &id); }
-  void Destroy() { if (id != 0) glDeleteBuffers(1, &id); }
+  ~VertexArrayObject() { Destroy(); }
+  void Destroy() { if (id != 0) glDeleteVertexArrays(1, &id); }
 
   void Bind() { glBindVertexArray(id); }
   void Unbind() { glBindVertexArray(0); }

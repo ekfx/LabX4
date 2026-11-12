@@ -30,17 +30,19 @@ void KeyboardCallback(GLFWwindow* wnd, int key, int scancode, int action, int mo
 /////////////////////////////////////////////////////////////////////
 /// Definitions
 
-Application::Application() {};
-Application::~Application() {};
-
-void Application::Start() {
+Application::Application() {
   window_.Initialize(460);
   window_.Create("Janela", 800, 600, nullptr, nullptr);
   glfwSetCursorPosCallback(window_, CursorPositionCallback);
   glfwSetMouseButtonCallback(window_, CursorButtonsCallback);
   glfwSetKeyCallback(window_, KeyboardCallback);
   glfwSetWindowUserPointer(window_, &input_);
-}
+
+};
+
+Application::~Application() {
+  window_.Destroy();
+};
 
 void Application::Loop() {
   clock_.Run();
@@ -48,12 +50,7 @@ void Application::Loop() {
   window_.Refresh();
 }
 
-void Application::End() {
-    window_.Destroy();
-}
-
 void Application::Run() {
-  Start();
   Initialize();
   while (!window_.ShouldClose()) {
     Input(input_.keyboard_, input_.mouse_, clock_.Frametime());
@@ -67,7 +64,6 @@ void Application::Run() {
     }
   }
   Release();
-  End();
 }
 
 float Application::AspectRatio() {

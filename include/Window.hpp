@@ -35,7 +35,6 @@ public:
   float GetAspect();
   bool ShouldClose();
   void Refresh();
-  void Title(const std::string& str);
   void SetIcon(const GLFWimage*& icons, const size_t count);
   void SetTitle(const std::string& str);
 };

@@ -29,9 +29,7 @@ private:
   InputData input_;
   bool close_all_ = false;
 
-  void Start();
   void Loop();
-  void End();
 
 public:
   Application();

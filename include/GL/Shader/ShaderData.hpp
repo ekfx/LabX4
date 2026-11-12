@@ -20,6 +20,7 @@ struct Constant { // constant location
   T     value;
 
   Constant(GLint loc) : location(loc) {}
+  Constant() {};
 };
 
 // I will let this with glm, because therent any chance of that be different than vec3 and float.

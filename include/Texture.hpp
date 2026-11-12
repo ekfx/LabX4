@@ -28,10 +28,9 @@ public:
   int Slot();
 
   void Activate();
-
   void Bind();
-
   void Unbind();
+  void Destroy();
 
   template <IMAGE T>
   Texture(const int &texture_target, const int &texture_slot, const int &depth, T &img);

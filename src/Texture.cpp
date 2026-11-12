@@ -14,7 +14,7 @@ void GL::Texture::Generate(const int &texture_target, const int &texture_slot, i
   glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_REPEAT);
   glTexParameteri(target, GL_TEXTURE_WRAP_R, GL_REPEAT);
   glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-  glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+  glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR_MIPMAP_LINEAR);
   if (target == GL_TEXTURE_2D)
   {
     glTexImage2D(target, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
@@ -78,6 +78,11 @@ ERR GL::Texture::Log() {
 }
 
 GL::Texture::~Texture()
+{
+  Destroy();
+}
+
+void GL::Texture::Destroy()
 {
   if (id != 0) glDeleteTextures(1, &id);
 }

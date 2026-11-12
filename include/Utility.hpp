@@ -1,8 +1,10 @@
 #pragma once
 
+#include <iostream>
 #include <fstream>
 #include <sstream>
 #include <vector>
+#include <cmath>
 #include <filesystem>
 #include <meta>
 #include <glm/vec3.hpp>
@@ -49,14 +51,15 @@ inline consteval std::string_view Identifier(std::meta::info target) {
 
 template<typename T>
 inline unsigned long long FindElement(const std::vector<T>& array, T target, T box) {
-    bool has_found = false;
+    bool finding = true;
     unsigned long long bot = 0;
     unsigned long long top = array.size()-1;
     unsigned long long guess = top / 2;
-    
-    while (!has_found) {
+      
+    int i = 0;
+    while (finding) {
         if (array[guess] <= target + box && array[guess] >= target - box) {
-            has_found = true;
+            finding = false;
         } else {
             if (target > array[guess]) {
                 bot = guess;
@@ -66,51 +69,71 @@ inline unsigned long long FindElement(const std::vector<T>& array, T target, T b
                 guess = (top / 2);
             }
         }
+      i++;
+        if (i > std::log2(array.size())) break;
     }
     return guess;
 }
 
 
+
 template<typename T>
-inline std::vector<unsigned long long> FindNearElements(const std::vector<T>& array, const T& target, const T& box) {
-    bool has_found = false;
-    unsigned long long bot = 0;
-    unsigned long long top = array.size()-1;
-    unsigned long long guess = top / 2;
-    std::vector<unsigned long long> founds;
-    while (!has_found) {
-        if (array[guess] <= target + box && array[guess] >= target - box) {
-            has_found = true;
-            founds.push_back(guess);
-            auto midu = guess;
-            auto midd = guess;
-            
-            while (true) {
-                midu++;
-                if (array[midu] <= target + box && array[midu] >= target - box) {
-                    founds.push_back(midu);
-                } else {
-                    break;
-                }
-            }
-            
-            while (true) {
-                midd--;
-                if (array[midd] <= target + box && array[midd] >= target - box) {
-                    founds.push_back(midd);
-                } else {
-                    break;
-                }
-            }
-        } else {
-            if (target > array[guess]) {
-                bot = guess;
-                guess = bot + ((top - bot) / 2) + 1;
-            } else {
-                top = guess;
-                guess = (top / 2);
-            }
+std::vector<long long> Nearby(const std::vector<T>& array, T target_, T box) {
+  T target = target_;
+  T interval = box;
+  long long max = array.size()-1;
+  long long min = 0;
+  long long guess = (int)(max / 2);
+  long long maxBound = target + interval;
+  long long minBound = target - interval;
+  T current = array[guess];
+  
+  long long down, up;
+  std::vector<long long> list;
+  
+  while(true) {
+    current = array[guess];
+    std::cout << guess << " - " << array.size() << std::endl;
+    if (current >= minBound && current <= maxBound) {
+      list.push_back(guess);
+      up = guess + 1;
+      down = guess - 1;
+      
+      while(true) {
+        current = array[up];
+        if (current >= minBound && current <= maxBound) {
+          list.push_back(up);
         }
+        
+        if (up + 1 < array.size()) up++;
+        else break;
+      }
+      
+      while(true) {
+        current = array[down];
+        if (current >= minBound && current <= maxBound) {
+          list.push_back(down);
+        }
+        
+        if (down - 1 > 0) down--;
+        else break;
+      }
+      
+      break;
+    } else {
+      if (target > current) {
+        min = guess + 1;
+        if (min + (min * 0.5) < array.size()) guess = min + (min * 0.5); else break;
+      } else if (target < current) {
+        max = guess - 1;
+        guess = max * 0.5;
+      }
     }
-    return founds;
+    
+    if (guess <= 0) break;
+  }
+  
+  return list;
 }
+
+
