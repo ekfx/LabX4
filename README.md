@@ -87,5 +87,5 @@ v1.4:
 
 ---
 
-v1.4.1 (Not Committed):
+v1.4.1 (Not Released):
 ![v1.4.1](assets/checkpoints/v1.4.1.png)

@@ -10,14 +10,14 @@ void Game::Loading() {
   Projection.location = GL::PROJECTION;
 
   {
-    GL::Image img("assets/stone_specular_map.png");
+    GL::Image img("assets/box_specular_map.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
     t_cube_diffuse.Generate(GL_TEXTURE_2D, GL_TEXTURE0, 0, img);
     if (t_cube_diffuse.Log() != ERR::SUCCESS) Log::err(t_cube_diffuse.Log());
   }
 
   {
-    GL::Image img("assets/stone_diffuse_map.png");
+    GL::Image img("assets/box_diffuse_map.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
     t_cube_specular.Generate(GL_TEXTURE_2D, GL_TEXTURE1, 0, img);
     if (t_cube_specular.Log() != ERR::SUCCESS) Log::err(t_cube_specular.Log());
