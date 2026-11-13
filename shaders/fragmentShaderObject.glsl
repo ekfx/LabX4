@@ -48,7 +48,7 @@ void main() {
 
   dist = distance(FragPos, vec3(light.vec));
   //attenuation = 1.0 / (light.constant + light.linear * dist + light.quadratic * (dist * dist));
-  attenuation = 1.0 / (1.0 + 0.09 * dist + 0.032 * (dist * dist)); // almost there!
+  attenuation = 1.0 / (1.0 + 0.009 * dist + 0.0032 * (dist * dist)); // almost there!
 
   lightDir = normalize(vec3(light.vec) - FragPos);
   reflectDir = reflect(-lightDir, normal);

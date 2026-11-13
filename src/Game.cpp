@@ -51,8 +51,8 @@ void Game::Loading() {
     light.diffuse.value = light.specular.value = glm::vec4(1.0f);
     light.ambient.value = glm::vec4(0.2f);
     light.constant.value = 1.0f;
-    light.linear.value = 0.09f;
-    light.quadratic.value = 0.032f;
+    light.linear.value = 0.009f;
+    light.quadratic.value = 0.0032f;
     light.vec.value = glm::vec4(2.0f);
     s_global.GetUniform(light);
 
@@ -69,11 +69,11 @@ void Game::Loading() {
   a_cube.Unbind();
     b_cube.Unbind();
 
-  i_sphere = GenerateSphere(v_sphere, 25, 25, glm::vec3(1.5f));
+  i_sphere = GenerateSphere(v_sphere, 25, 25, glm::vec3(2.5f));
 
   a_sphere.Bind();
     b_sphere.Bind();
-    b_sphere.Data(v_sphere.size() * sizeof(glm::vec3), &v_sphere[0], GL_STATIC_DRAW, 9);
+    b_sphere.Data(v_sphere.size() * 3 * sizeof(float), &v_sphere[0], GL_STATIC_DRAW, 9);
     b_sphere.Pointer(3, 0);
     b_sphere.Pointer(3, 3);
     b_sphere.Pointer(3, 6);
@@ -105,7 +105,7 @@ void Game::Loading() {
 void Game::Initialize() {
   glfwSwapInterval(0);
   Loading();
-  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+  glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
   glEnable(GL_DEPTH_TEST); 
   glEnable(GL_MULTISAMPLE);
 }
@@ -170,12 +170,19 @@ void Game::Rendering() {
     glDrawArrays(GL_TRIANGLES, 0, 36);
   }
 
-  Model.value = glm::mat4(1.0f);
-  s_global.SetUniform(Model);
-  a_sphere.Bind();
-  //glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0);
-
   a_cube.Unbind();
+
+  s_global.Use();
+  s_global.SetUniform(Projection);
+  s_global.SetUniform(View);
+  for (int i = -4; i < 5; i++) {
+    Model.value = glm::mat4(1.0f);
+    Model.value = glm::translate(Model.value, glm::vec3(i) * 5.0f);
+    Log::err(s_global.SetUniform(Model));
+    a_sphere.Bind();
+    glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);
+  }
+
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
