@@ -17,13 +17,38 @@
 template<class T>
 concept GPU_DATA = 
     // constant and uniform
-    requires(T t) { {t.location}; {t.value}; } 
+    requires(T t) { 
+      {t.location};
+      {t.value}; 
+    } 
     || // material
-    requires(T t) { {t.identifier}; {t.ambient}; {t.diffuse}; {t.specular}; {t.shininess}; }
+    requires(T t) { 
+      {t.identifier}; 
+      {t.ambient}; 
+      {t.diffuse}; 
+      {t.specular}; 
+      {t.shininess}; 
+    }
     || // light
-    requires(T t) { {t.identifier}; {t.ambient}; {t.diffuse}; {t.specular}; {t.vec}; {t.constant}; {t.linear}; {t.quadratic};}
+    requires(T t) {
+      {t.identifier}; 
+      {t.ambient};
+      {t.diffuse}; 
+      {t.specular}; 
+      {t.position}; 
+      {t.direction};
+      {t.constant}; 
+      {t.linear}; 
+      {t.quadratic};
+      {t.cutOff};
+    }
     || // LightingMap
-    requires(T t) { {t.identifier}; {t.diffuse}; {t.specular}; {t.shininess}; };
+    requires(T t) { 
+      {t.identifier};   
+      {t.diffuse}; 
+      {t.specular}; 
+      {t.shininess}; 
+    };
 
 namespace GL {
 
@@ -73,13 +98,15 @@ inline ERR Shader::SetUniform(const T& data) {
       return ERR::SUCCESS;
     }  
   } else if constexpr (std::is_same_v<T, GL::Light>) {
-    if (SetUniform(data.vec)        != ERR::SUCCESS  ||
+    if (SetUniform(data.position)   != ERR::SUCCESS ||
+        SetUniform(data.direction)  != ERR::SUCCESS ||
         SetUniform(data.ambient)    != ERR::SUCCESS ||
         SetUniform(data.diffuse)    != ERR::SUCCESS ||
         SetUniform(data.specular)   != ERR::SUCCESS ||
         SetUniform(data.constant)   != ERR::SUCCESS ||
         SetUniform(data.linear)     != ERR::SUCCESS ||
-        SetUniform(data.quadratic)  != ERR::SUCCESS) 
+        SetUniform(data.quadratic)  != ERR::SUCCESS ||
+        SetUniform(data.cutOff)     != ERR::SUCCESS) 
     { 
       return ERR::STRUCT_NOT_FOUND_TO_SET; 
     } else {
@@ -159,13 +186,15 @@ inline ERR Shader::GetUniform(T& data) {
       return ERR::SUCCESS;
     }  
   } else if constexpr (std::is_same_v<T, GL::Light>) {
-    if (GetUniform(data.vec)        != ERR::SUCCESS  ||
+    if (GetUniform(data.position)   != ERR::SUCCESS ||
+        GetUniform(data.direction)  != ERR::SUCCESS ||
         GetUniform(data.ambient)    != ERR::SUCCESS ||
         GetUniform(data.diffuse)    != ERR::SUCCESS ||
         GetUniform(data.specular)   != ERR::SUCCESS ||
-        GetUniform(data.constant)  != ERR::SUCCESS ||
+        GetUniform(data.constant)   != ERR::SUCCESS ||
         GetUniform(data.linear)     != ERR::SUCCESS ||
-        GetUniform(data.quadratic)  != ERR::SUCCESS) 
+        GetUniform(data.quadratic)  != ERR::SUCCESS ||
+        GetUniform(data.cutOff)     != ERR::SUCCESS)     
     { 
       return ERR::STRUCT_NOT_FOUND_TO_GET; 
     } else {
