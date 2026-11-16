@@ -89,3 +89,8 @@ v1.4:
 
 v1.4.1 (Not Released):
 ![v1.4.1](assets/checkpoints/v1.4.1.png)
+
+---
+
+v1.5 (Not Released):
+![v1.5](assets/checkpoints/v1.5.png)
