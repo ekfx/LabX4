@@ -266,7 +266,7 @@ void Game::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     Cam.InCursor(mouse.GetPositionX(), mouse.GetPositionY()); 
 
     if (keyboard.GetKey(GLFW_KEY_W)) {Cam.InMove(FORWARD, frametime);}
-    if (keyboard.GetKey(GLFW_KEY_A)) { Cam.InMove(LEFT, frametime); }
+    if (keyboard.GetKey(GLFW_KEY_A)) {Cam.InMove(LEFT, frametime); }
     if (keyboard.GetKey(GLFW_KEY_S)) {Cam.InMove(BACKWARD, frametime);}
     if (keyboard.GetKey(GLFW_KEY_D)) {Cam.InMove(RIGHT, frametime);}
     if (keyboard.GetKey(GLFW_KEY_Q)) {Cam.InMove(DOWN, frametime);}
@@ -274,7 +274,6 @@ void Game::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {Cam.SetSpeed(FASTER);} 
     else { Cam.SetSpeed(DEFAULT);}
   } else {
-    glfwSetCursorPos(GetWindow(), 0.0, 0.0);
     glfwSetInputMode(GetWindow(), GLFW_CURSOR, GLFW_CURSOR_NORMAL);
   }
 }
