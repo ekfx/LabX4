@@ -44,7 +44,7 @@ struct Light {
   std::string identifier; // instance identifier
   GL::Uniform<glm::vec3> position, direction;  // position or direction
   GL::Uniform<glm::vec3> ambient, diffuse, specular;
-  GL::Uniform<float> constant, linear, quadratic, cutOff;
+  GL::Uniform<float> constant, linear, quadratic, cutOff, cutIn;
 
   void UpdateNames() {
     position.identifier   = identifier + '.' + std::string(Identifier(^^position));
@@ -57,6 +57,7 @@ struct Light {
     linear.identifier     = identifier + '.' + std::string(Identifier(^^linear));
     quadratic.identifier  = identifier + '.' + std::string(Identifier(^^quadratic));
     cutOff.identifier     = identifier + '.' + std::string(Identifier(^^cutOff));
+    cutIn.identifier      = identifier + '.' + std::string(Identifier(^^cutIn));
   }
 };
 

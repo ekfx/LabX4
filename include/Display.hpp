@@ -13,11 +13,14 @@ class Display
 private:
   ImGuiContext *IMGUI_PTR = nullptr;
   std::function<void()> hud;
+  bool constructed;
 
 public:
   Display(GLFWwindow *wnd);
+  Display();
   ~Display();
 
+  void Start(GLFWwindow* wnd);
   void SetDisplay(const std::function<void()> custom_display, int width, int height, int posx, int posy);
   void Run();
 };

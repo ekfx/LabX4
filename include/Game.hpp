@@ -2,6 +2,7 @@
 
 #include "Application.hpp"
 
+#include "Display.hpp"
 #include "Texture.hpp"
 #include "Image.hpp"
 #include "Primitives.hpp"
@@ -38,15 +39,31 @@ private:
   GL::Buffer e_sphere;
 
   // Models
+  std::vector<glm::vec3> Spots;
   std::vector<glm::mat4> Models;
+  std::vector<glm::mat4> uc_models, us_models;
+  glm::mat4 uc_buf, us_buf;
 
   // Lighting
   GL::Light light;
+  GL::Uniform<float> smoothflash;
   GL::Uniform<glm::vec3> ViewPos;
   GL::LightingMap Box;
 
+  // Interface
+  Display Interface;
+
   // Viewer
   Camera Cam;
+
+  // Flags
+  bool lightOnHead = true;
+  int count = 10;
+  float interval = 20.0f;
+  std::string diffuse_path = "assets/box_diffuse_map.png";
+  std::string specular_path = "assets/box_specular_map.png";
+  glm::vec3 pos = glm::vec3(1.0f), size = glm::vec3(1.0f), axis;
+  float rotate;
 
 public:
   void Loading();

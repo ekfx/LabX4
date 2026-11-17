@@ -1,4 +1,4 @@
-![Marmor](assets/checkpoints/v1.4.1.png)
+![v1.6](assets/checkpoints/v1.6.png)
 
 # LabX4
 A Laboratory Series that I started 9/21/2026. Inspired in S.T.A.L.K.E.R. acronyms for the lore experiments, I used it to create a linear progress between my learning in Compute Graphics, Physics, Low-level, machine understanding, memory, CPU and Cache, GPU, RAM and others.
@@ -92,5 +92,10 @@ v1.4.1 (Not Released):
 
 ---
 
-v1.5 (Not Released):
+v1.5:
 ![v1.5](assets/checkpoints/v1.5.png)
+
+---
+
+v1.6:
+![v1.6](assets/checkpoints/v1.6.png)

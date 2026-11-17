@@ -10,14 +10,14 @@ void Game::Loading() {
   Projection.location = GL::PROJECTION;
 
   {
-    GL::Image img("assets/box_specular_map.png");
+    GL::Image img(specular_path);
     if (img.log != ERR::SUCCESS) Log::err(img.log);
     t_cube_diffuse.Generate(GL_TEXTURE_2D, GL_TEXTURE0, 0, img);
     if (t_cube_diffuse.Log() != ERR::SUCCESS) Log::err(t_cube_diffuse.Log());
   }
 
   {
-    GL::Image img("assets/box_diffuse_map.png");
+    GL::Image img(diffuse_path);
     if (img.log != ERR::SUCCESS) Log::err(img.log);
     t_cube_specular.Generate(GL_TEXTURE_2D, GL_TEXTURE1, 0, img);
     if (t_cube_specular.Log() != ERR::SUCCESS) Log::err(t_cube_specular.Log());
@@ -54,12 +54,16 @@ void Game::Loading() {
     light.linear.value = 0.007f;
     light.quadratic.value = 0.0032f;
     light.cutOff.value = cos(glm::radians(24.5f));
+    light.cutIn.value = cos(glm::radians(20.5f));
     light.position.value = glm::vec3(-9.0f, 0.0f, 0.0f);
     light.direction.value = glm::vec3(1.0f, 0.0f, 0.0f);
     s_global.GetUniform(light);
 
     ViewPos.identifier = Identifier(^^ViewPos);
     s_global.GetUniform(ViewPos);
+
+    smoothflash.identifier = Identifier(^^smoothflash);
+    s_global.GetUniform(smoothflash);
   }
 
   a_cube.Bind();
@@ -87,15 +91,11 @@ void Game::Loading() {
     b_sphere.Unbind();
     e_sphere.Unbind();
 
-  glm::mat4 m = glm::mat4(1.0f);
   for (int i = 0; i < 200; i++) {
     std::random_device rd{};
     std::mt19937 mt{rd()};
     std::uniform_real_distribution<float> pos(-10.0f, 10.0f);
-    m = glm::mat4(1.0f);
-    m = glm::translate(m, glm::vec3(pos(mt), pos(mt), pos(mt)));
-    m = glm::rotate(m, pos(mt) * 5.0f, glm::vec3(pos(mt) * 0.09, pos(mt) * 0.09, pos(mt) * 0.09));
-    Models.push_back(m);
+    Spots.push_back(glm::vec3(pos(mt), pos(mt), pos(mt)));
   }
 
 }
@@ -110,6 +110,150 @@ void Game::Initialize() {
   glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
   glEnable(GL_DEPTH_TEST); 
   glEnable(GL_MULTISAMPLE);
+
+  Interface.Start(GetWindow());
+  Interface.SetDisplay([&]() {
+    ImGui::Begin("Light");
+      ImGui::Text("Light Configuration");
+      ImGui::SliderFloat3("Diffuse", glm::value_ptr(light.diffuse.value), 0.0f, 1.0f);
+      ImGui::SliderFloat3("Specular", glm::value_ptr(light.specular.value), 0.0f, 1.0f);
+      ImGui::SliderFloat3("Ambient", glm::value_ptr(light.ambient.value), 0.0f, 1.0f);
+
+      ImGui::NewLine();
+
+      ImGui::Text("Attenuation");
+      ImGui::SliderFloat("Constant", &light.constant.value, 0.0f, 1.0f);
+      ImGui::SliderFloat("Linear", &light.linear.value, 0.0f, 0.05f);
+      ImGui::SliderFloat("Quadratic", &light.quadratic.value, 0.0f, 0.05f);
+      
+      ImGui::NewLine();
+
+      static float degreesOff;
+      ImGui::Text("Flashlight");
+      ImGui::SliderFloat("Cut Off (degrees)", &degreesOff, 0.0f, 90.0f);
+      light.cutOff.value = cos(glm::radians(degreesOff));
+      ImGui::SliderFloat("Smooth", &smoothflash.value, 0.0f, 1.0f);
+
+      ImGui::NewLine();
+
+      ImGui::Text("Orientation");
+      ImGui::DragFloat3("Position", glm::value_ptr(light.position.value), 0.0f, 1.0f);
+      ImGui::DragFloat3("Direction", glm::value_ptr(light.direction.value), 0.0f, 1.0f);
+
+      if (ImGui::Button("Light on Head")) {
+        lightOnHead = !lightOnHead;
+      }
+    ImGui::End();
+
+    ImGui::Begin("Objects");
+      ImGui::Text("Objects Configuration");
+      ImGui::InputInt("How many spots", &count);
+      ImGui::InputFloat("Interval", &interval);
+
+      if (ImGui::Button("Generate")) {
+        for (int i = 0; i < count; i++) {
+          std::random_device rd{};
+          std::mt19937 mt{rd()};
+          std::uniform_real_distribution<float> pos(-interval, interval);
+          Spots.push_back(glm::vec3(pos(mt), pos(mt), pos(mt)));
+        }
+      }
+
+      if (ImGui::Button("Clear")) {
+        Spots.clear();
+        Models.clear();
+      } 
+
+      ImGui::NewLine();
+
+      if (ImGui::CollapsingHeader("Cube Creator")) {
+        ImGui::SliderFloat3("Cube Position", glm::value_ptr(pos), -20.0f, 20.0f);
+        ImGui::SliderFloat3("Cube Size", glm::value_ptr(size), 0.0f, 10.0f);
+        ImGui::SliderFloat3("Cube Axis", glm::value_ptr(axis), 0.0f, 1.0f);
+        ImGui::SliderFloat("Cube Rotation", &rotate, 0.0f, 360.0f);
+        if (ImGui::Button("Create ")) {
+          glm::mat4 tmp = glm::mat4(1.0f);
+          tmp = glm::translate(tmp, pos);
+          tmp = glm::rotate(tmp, rotate, axis);
+          tmp = glm::scale(tmp, size);
+          uc_models.push_back(tmp);
+        } 
+
+        if (ImGui::Button("Delete Last ")) {
+          if (uc_models.size() > 0) {
+            uc_buf = uc_models[uc_models.size()-1];
+            uc_models.pop_back();
+          }
+        }
+
+        if (uc_buf != glm::mat4(1.0f)) {
+          if (ImGui::Button("Undo")) {
+            uc_models.push_back(uc_buf);
+            uc_buf = glm::mat4(1.0f);
+          }
+        }
+      }
+
+      if (ImGui::CollapsingHeader("Sphere Creator")) {
+        ImGui::SliderFloat3("Sphere Position", glm::value_ptr(pos), -100.0f, 100.0f);
+        ImGui::SliderFloat3("Sphere Size", glm::value_ptr(size), 0.0f, 10.0f);
+        ImGui::SliderFloat3("Sphere Axis", glm::value_ptr(axis), 0.0f, 1.0f);
+        ImGui::SliderFloat("Sphere Rotation", &rotate, 0.0f, 360.0f);
+        if (ImGui::Button("Create")) {
+          glm::mat4 tmp = glm::mat4(1.0f);
+          tmp = glm::translate(tmp, pos);
+          tmp = glm::rotate(tmp, rotate, axis);
+          tmp = glm::scale(tmp, size);
+          us_models.push_back(tmp);
+        } 
+        if (ImGui::Button("Delete Last")) {
+          if(us_models.size() > 0) {
+            us_buf = us_models[us_models.size()-1];
+            us_models.pop_back();
+          }
+        }
+        if (us_buf != glm::mat4(1.0f)) {
+          if (ImGui::Button("Undo")) {
+            us_models.push_back(us_buf);
+            us_buf = glm::mat4(1.0f);
+          }
+        }
+      }
+    ImGui::End();
+
+    ImGui::Begin("Materials");
+
+      ImGui::SliderFloat("Shininess", &Box.shininess.value, 0.0f, 1024.0f);
+
+      ImGui::NewLine();
+
+      diffuse_path.resize(512);
+      specular_path.resize(512);
+      ImGui::InputText("Diffuse Map", &diffuse_path[0], 512);
+      ImGui::InputText("Specular Map", &specular_path[0], 512);
+
+      if (ImGui::Button("Load")) {
+        {
+          t_cube_diffuse.Destroy();
+          GL::Image img(specular_path);
+          if (img.log != ERR::SUCCESS) Log::err(img.log);
+          t_cube_diffuse.Generate(GL_TEXTURE_2D, GL_TEXTURE0, 0, img);
+          if (t_cube_diffuse.Log() != ERR::SUCCESS) Log::err(t_cube_diffuse.Log());
+        }
+
+        {
+          t_cube_specular.Destroy();
+          GL::Image img(diffuse_path);
+          if (img.log != ERR::SUCCESS) Log::err(img.log);
+          t_cube_specular.Generate(GL_TEXTURE_2D, GL_TEXTURE1, 0, img);
+          if (t_cube_specular.Log() != ERR::SUCCESS) Log::err(t_cube_specular.Log());
+        }
+    }
+      
+       
+    ImGui::End();
+
+  }, 150, 100, 0, 0);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -144,9 +288,26 @@ void Game::Processing(float frametime) {
   View.value = Cam.GetView();
   Projection.value = Cam.GetProjection();
   Model.value = glm::mat4(1.0f);
-  //light.position.value = Cam.GetPosition();
-  //light.direction.value = Cam.GetFront();
   ViewPos.value = Cam.GetPosition(); 
+
+  if (lightOnHead) {
+    light.position.value = Cam.GetPosition();
+    light.direction.value = Cam.GetFront();
+  }
+
+  size_t i = 0;
+  for (auto& m : Spots) {
+    Model.value = glm::mat4(1.0f);
+    Model.value = glm::translate(Model.value, m);
+    Model.value = glm::rotate(Model.value, (float)(glfwGetTime() * glm::length(m) * 0.25), glm::normalize(m));
+
+    if (i < Models.size()) {
+      Models[i] = Model.value;
+    } else {
+      Models.push_back(Model.value);
+    }
+    i++;
+  } 
 }
 
 void Game::Rendering() {
@@ -166,6 +327,13 @@ void Game::Rendering() {
   Log::err(s_global.SetUniform(ViewPos));
   Log::err(s_global.SetUniform(Box));
   Log::err(s_global.SetUniform(light));
+  Log::err(s_global.SetUniform(smoothflash));
+
+  for (auto& m : uc_models) {
+    Model.value = m;
+    Log::err(s_global.SetUniform(Model));
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+  }
 
   for (auto& m : Models) {
     Model.value = m;
@@ -184,16 +352,25 @@ void Game::Rendering() {
 
   a_cube.Unbind();
 
+
   a_sphere.Bind();
   s_global.Use();
   s_global.SetUniform(Projection);
   s_global.SetUniform(View);
-  Model.value = glm::mat4(1.0f);
-  Model.value = glm::translate(Model.value, glm::vec3(light.position.value));
-  Log::err(s_global.SetUniform(Model));
-  glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);
+  if (!lightOnHead) {
+    Model.value = glm::mat4(1.0f);
+    Model.value = glm::translate(Model.value, glm::vec3(light.position.value));
+    Log::err(s_global.SetUniform(Model));
+    glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);
+  }
+  for (auto& m : us_models) {
+    Model.value = m;
+    Log::err(s_global.SetUniform(Model));
+    glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);   
+  }
   a_sphere.Unbind();
 
+  Interface.Run();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////

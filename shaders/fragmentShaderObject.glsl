@@ -20,6 +20,7 @@ struct Light {
   float quadratic;
 
   float cutOff;
+  float cutIn;
 };
 
 struct LightingMap {
@@ -28,13 +29,23 @@ struct LightingMap {
   float shininess;
 };
 
+in vec3 TexCoord;
+in vec3 Normal;
+in vec3 FragPos;
+out vec4 FragColor;
+
+uniform LightingMap Box;
+uniform Light light;
+uniform vec3 ViewPos;
+uniform float smoothflash;
+
 float attenuationCalc(Light light, float dist) {
   return 1.0 / (light.constant + light.linear * dist + light.quadratic * (dist * dist));
 }
 
-float flashlightCalc(Light light, vec3 lightDir, float greater) {
+float flashlightCalc(Light light, vec3 lightDir) {
   float flashlight = dot(lightDir, -light.direction);
-  return smoothstep(light.cutOff - (greater * 0.001), light.cutOff, flashlight);
+  return smoothstep(smoothflash, light.cutOff, flashlight);
   // the minus x to cutOff is the greater cutOff,
   // as explained in learnopengl.com, fot is cossine,
   // so the greater degrees input, less the cossine value,
@@ -69,7 +80,7 @@ vec3 blinnPhong(Light light, LightingMap map, vec3 Normal, vec3 FragPos, vec3 Vi
 
   if (light.direction != vec3(0.0)) {
     attenuation = attenuationCalc(light, distance(FragPos, light.position));
-    flashlight = flashlightCalc(light, lightDir, 5.0f);
+    flashlight = flashlightCalc(light, lightDir);
   } else {
     attenuation = 1.0;
   }
@@ -81,15 +92,6 @@ vec3 blinnPhong(Light light, LightingMap map, vec3 Normal, vec3 FragPos, vec3 Vi
 
   return vec3(ambient + diffuse + specular);
 }
-
-in vec3 TexCoord;
-in vec3 Normal;
-in vec3 FragPos;
-out vec4 FragColor;
-
-uniform LightingMap Box;
-uniform Light light;
-uniform vec3 ViewPos;
 
 void main() {
   FragColor = vec4(blinnPhong(light, Box, Normal, FragPos, ViewPos, TexCoord), 1.0);
