@@ -39,12 +39,12 @@ void Game::Loading() {
   }
 
   {
-    Box.identifier = Identifier(^^Box);
-    Box.UpdateNames();
-    Box.diffuse.value = t_cube_diffuse.Slot();
-    Box.specular.value = t_cube_specular.Slot();
-    Box.shininess.value = 16;
-    s_global.GetUniform(Box);
+    map.identifier = Identifier(^^map);
+    map.UpdateNames();
+    map.diffuse.value = t_cube_diffuse.Slot();
+    map.specular.value = t_cube_specular.Slot();
+    map.shininess.value = 16;
+    s_global.GetUniform(map);
 
     light.identifier = Identifier(^^light);
     light.UpdateNames();
@@ -58,6 +58,22 @@ void Game::Loading() {
     light.position.value = glm::vec3(-9.0f, 0.0f, 0.0f);
     light.direction.value = glm::vec3(1.0f, 0.0f, 0.0f);
     s_global.GetUniform(light);
+
+    int j = 20;
+    for (int i = 0; i < 10; i++) {
+      mlights[i].identifier = Identifier(^^mlights);
+      mlights[i].UpdateNames(i);
+      mlights[i].diffuse.value = light.specular.value = glm::vec3(1.0f);
+      mlights[i].ambient.value = glm::vec4(0.2f);
+      mlights[i].constant.value = 1.0f;
+      mlights[i].linear.value = 0.09f;
+      mlights[i].quadratic.value = 0.32f;
+      mlights[i].cutOff.value = 1.0f;
+      mlights[i].cutIn.value = 0.0f;
+      mlights[i].position.value = glm::vec3(sin(i) * j, cos(i) * j, tan(i) * j);
+      mlights[i].direction.value = glm::vec3(0.0f, -1.0f, 0.0f);
+      s_global.GetUniform(mlights[i]);
+    }
 
     ViewPos.identifier = Identifier(^^ViewPos);
     s_global.GetUniform(ViewPos);
@@ -227,7 +243,7 @@ void Game::Initialize() {
 
     ImGui::Begin("Materials");
 
-      ImGui::SliderFloat("Shininess", &Box.shininess.value, 0.0f, 1024.0f);
+      ImGui::SliderFloat("Shininess", &map.shininess.value, 0.0f, 1024.0f);
 
       ImGui::NewLine();
 
@@ -328,8 +344,12 @@ void Game::Rendering() {
   t_cube_specular.Activate();
 
   Log::err(s_global.SetUniform(ViewPos));
-  Log::err(s_global.SetUniform(Box));
+  Log::err(s_global.SetUniform(map));
   Log::err(s_global.SetUniform(light));
+
+  for (int i = 0; i < 10; i++) {
+    Log::err(s_global.SetUniform(mlights[i]));   
+  }
 
   for (auto& m : uc_models) {
     Model.value = m;
@@ -343,14 +363,15 @@ void Game::Rendering() {
     glDrawArrays(GL_TRIANGLES, 0, 36);
   }
 
-  for (int i = -19; i < 20; i++) {
-    for (int j = -19; j < 20; j++) {
+  for (int i = -49; i < 50; i++) {
+    for (int j = -49; j < 50; j++) {
       Model.value = glm::mat4(1.0f);
       Model.value = glm::translate(Model.value, glm::vec3(i, -10.0f, j));
       Log::err(s_global.SetUniform(Model));
       glDrawArrays(GL_TRIANGLES, 0, 36);
     }
   }
+
 
   a_cube.Unbind();
 
@@ -368,13 +389,28 @@ void Game::Rendering() {
     glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);
     isLight.value = 0;
   } 
+
   isLight.value = 0;
   Log::err(s_global.SetUniform(isLight));
+
   for (auto& m : us_models) {
     Model.value = m;
     Log::err(s_global.SetUniform(Model));
     glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);   
   }
+
+  isLight.value = 1;
+  Log::err(s_global.SetUniform(isLight));
+  for (int i = 0; i < 10; i++) {
+    Model.value = glm::mat4(1.0f);
+    Model.value = glm::translate(Model.value, mlights[i].position.value);
+    Model.value = glm::scale(Model.value, glm::vec3(0.15f));
+    Log::err(s_global.SetUniform(Model));
+    glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);     
+  }
+  isLight.value = 0;
+  Log::err(s_global.SetUniform(isLight));
+
   a_sphere.Unbind();
 
   Interface.Run();

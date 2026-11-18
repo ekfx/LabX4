@@ -56,7 +56,7 @@ inline std::string Link(const std::string& source, const std::string& file_name)
   std::string buffer;
   ERR log;
 
-  for (int i = 0; i < source.size(); i++) {
+  for (size_t i = 0; i < source.size(); i++) {
     if (source[i] == separator) {
       found = !found;
       completed = !completed;

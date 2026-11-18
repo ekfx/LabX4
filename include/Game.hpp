@@ -46,9 +46,10 @@ private:
 
   // Lighting
   GL::Light light;
+  GL::Light mlights[10];
   GL::Uniform<glm::vec3> ViewPos;
   GL::Uniform<int> isLight;
-  GL::LightingMap Box;
+  GL::LightingMap map;
 
   // Interface
   Display Interface;
@@ -64,6 +65,7 @@ private:
   std::string specular_path = "assets/box_specular_map.png";
   glm::vec3 pos = glm::vec3(1.0f), size = glm::vec3(1.0f), axis;
   float rotate;
+  float deltaLightDir;
 
 public:
   void Loading();

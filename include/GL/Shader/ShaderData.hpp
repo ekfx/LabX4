@@ -30,11 +30,11 @@ struct Material {
   GL::Uniform<glm::vec3> ambient, diffuse, specular;
   GL::Uniform<float> shininess;
 
-  void UpdateNames() {
-    ambient.identifier    = identifier + '.' + std::string(Identifier(^^ambient));
-    diffuse.identifier    = identifier + '.' + std::string(Identifier(^^diffuse));
-    specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
-    shininess.identifier  = identifier + '.' + std::string(Identifier(^^shininess));
+  void UpdateNames(int index = -1) {
+    ambient.identifier    = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^ambient));
+    diffuse.identifier    = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^diffuse));
+    specular.identifier   = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^specular));
+    shininess.identifier  = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^shininess));
   }
 };
 
@@ -46,18 +46,18 @@ struct Light {
   GL::Uniform<glm::vec3> ambient, diffuse, specular;
   GL::Uniform<float> constant, linear, quadratic, cutOff, cutIn;
 
-  void UpdateNames() {
-    position.identifier   = identifier + '.' + std::string(Identifier(^^position));
-    direction.identifier  = identifier + '.' + std::string(Identifier(^^direction));
-    ambient.identifier    = identifier + '.' + std::string(Identifier(^^ambient));
-    diffuse.identifier    = identifier + '.' + std::string(Identifier(^^diffuse));
-    specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
+  void UpdateNames(int index = -1) {
+    position.identifier   = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^position));
+    direction.identifier  = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^direction));
+    ambient.identifier    = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^ambient));
+    diffuse.identifier    = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^diffuse));
+    specular.identifier   = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^specular));
 
-    constant.identifier   = identifier + '.' + std::string(Identifier(^^constant));
-    linear.identifier     = identifier + '.' + std::string(Identifier(^^linear));
-    quadratic.identifier  = identifier + '.' + std::string(Identifier(^^quadratic));
-    cutOff.identifier     = identifier + '.' + std::string(Identifier(^^cutOff));
-    cutIn.identifier      = identifier + '.' + std::string(Identifier(^^cutIn));
+    constant.identifier   = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^constant));
+    linear.identifier     = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^linear));
+    quadratic.identifier  = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^quadratic));
+    cutOff.identifier     = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^cutOff));
+    cutIn.identifier      = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^cutIn));
   }
 };
 
@@ -66,11 +66,15 @@ struct LightingMap {
   GL::Uniform<int>        diffuse, specular;  // sampler2D
   GL::Uniform<float>      shininess;
 
-  void UpdateNames() {
-    diffuse.identifier    = identifier + '.' + std::string(Identifier(^^diffuse));
-    specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
-    shininess.identifier  = identifier + '.' + std::string(Identifier(^^shininess));
-  }};
+  void UpdateNames(int index = -1) {
+    diffuse.identifier    = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^diffuse));
+    specular.identifier   = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^specular));
+    shininess.identifier  = identifier + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + std::string(Identifier(^^shininess));
+}};
+
+inline std::string NameAttributes(const std::string& name_1, const std::string& name_2, int index) {
+  return name_1 + ((index == -1) ? "." : "[" + std::to_string(index) + "].") + name_2;
+}
 
 
 } // namespace GL
