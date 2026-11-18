@@ -46,8 +46,8 @@ private:
 
   // Lighting
   GL::Light light;
-  GL::Uniform<float> smoothflash;
   GL::Uniform<glm::vec3> ViewPos;
+  GL::Uniform<int> isLight;
   GL::LightingMap Box;
 
   // Interface

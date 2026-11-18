@@ -53,8 +53,8 @@ void Game::Loading() {
     light.constant.value = 1.0f;
     light.linear.value = 0.007f;
     light.quadratic.value = 0.0032f;
-    light.cutOff.value = cos(glm::radians(24.5f));
-    light.cutIn.value = cos(glm::radians(20.5f));
+    light.cutOff.value = 0.0f;
+    light.cutIn.value = 0.0f;
     light.position.value = glm::vec3(-9.0f, 0.0f, 0.0f);
     light.direction.value = glm::vec3(1.0f, 0.0f, 0.0f);
     s_global.GetUniform(light);
@@ -62,8 +62,8 @@ void Game::Loading() {
     ViewPos.identifier = Identifier(^^ViewPos);
     s_global.GetUniform(ViewPos);
 
-    smoothflash.identifier = Identifier(^^smoothflash);
-    s_global.GetUniform(smoothflash);
+    isLight.identifier = Identifier(^^isLight);
+    s_global.GetUniform(isLight);
   }
 
   a_cube.Bind();
@@ -115,9 +115,9 @@ void Game::Initialize() {
   Interface.SetDisplay([&]() {
     ImGui::Begin("Light");
       ImGui::Text("Light Configuration");
-      ImGui::SliderFloat3("Diffuse", glm::value_ptr(light.diffuse.value), 0.0f, 1.0f);
-      ImGui::SliderFloat3("Specular", glm::value_ptr(light.specular.value), 0.0f, 1.0f);
-      ImGui::SliderFloat3("Ambient", glm::value_ptr(light.ambient.value), 0.0f, 1.0f);
+      ImGui::ColorEdit3("Diffuse", glm::value_ptr(light.diffuse.value));
+      ImGui::ColorEdit3("Specular", glm::value_ptr(light.specular.value));
+      ImGui::ColorEdit3("Ambient", glm::value_ptr(light.ambient.value));
 
       ImGui::NewLine();
 
@@ -128,17 +128,21 @@ void Game::Initialize() {
       
       ImGui::NewLine();
 
-      static float degreesOff;
       ImGui::Text("Flashlight");
-      ImGui::SliderFloat("Cut Off (degrees)", &degreesOff, 0.0f, 90.0f);
-      light.cutOff.value = cos(glm::radians(degreesOff));
-      ImGui::SliderFloat("Smooth", &smoothflash.value, 0.0f, 1.0f);
+      static float cutoff;
+      ImGui::SliderFloat("Cut Off (degrees)", &cutoff, 0.0f, 1.0f);
+      light.cutOff.value = cutoff;
+      ImGui::SliderFloat("Cut In (cossine)", &light.cutIn.value, 0.0f, cutoff - 0.01f);
 
       ImGui::NewLine();
 
       ImGui::Text("Orientation");
       ImGui::DragFloat3("Position", glm::value_ptr(light.position.value), 0.0f, 1.0f);
       ImGui::DragFloat3("Direction", glm::value_ptr(light.direction.value), 0.0f, 1.0f);
+
+      if (ImGui::Button("Reset Direction")) {
+        light.direction.value = glm::vec3(0.0f);
+      }
 
       if (ImGui::Button("Light on Head")) {
         lightOnHead = !lightOnHead;
@@ -326,7 +330,6 @@ void Game::Rendering() {
   Log::err(s_global.SetUniform(ViewPos));
   Log::err(s_global.SetUniform(Box));
   Log::err(s_global.SetUniform(light));
-  Log::err(s_global.SetUniform(smoothflash));
 
   for (auto& m : uc_models) {
     Model.value = m;
@@ -357,11 +360,16 @@ void Game::Rendering() {
   s_global.SetUniform(Projection);
   s_global.SetUniform(View);
   if (!lightOnHead) {
+    isLight.value = 1;
+    Log::err(s_global.SetUniform(isLight));
     Model.value = glm::mat4(1.0f);
     Model.value = glm::translate(Model.value, glm::vec3(light.position.value));
     Log::err(s_global.SetUniform(Model));
     glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);
-  }
+    isLight.value = 0;
+  } 
+  isLight.value = 0;
+  Log::err(s_global.SetUniform(isLight));
   for (auto& m : us_models) {
     Model.value = m;
     Log::err(s_global.SetUniform(Model));

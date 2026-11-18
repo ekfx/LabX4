@@ -9,6 +9,9 @@
 #include <meta>
 #include <glm/vec3.hpp>
 #include "Errors.hpp"
+#include "Log.hpp"
+
+
 
 inline std::string Load(const std::filesystem::path &path, ERR& log) noexcept
 {
@@ -43,6 +46,40 @@ inline std::string Load(const std::filesystem::path &path, ERR& log) noexcept
     return "";
   }
   file.close();
+}
+
+inline std::string Link(const std::string& source, const std::string& file_name) {
+  bool found = false;
+  bool completed = true;
+  char separator = '$';
+  std::string target_name;
+  std::string buffer;
+  ERR log;
+
+  for (int i = 0; i < source.size(); i++) {
+    if (source[i] == separator) {
+      found = !found;
+      completed = !completed;
+    } else if (!found){
+      buffer += source[i];
+    }
+
+    if (found && source[i] != separator && source[i] != ' ' && source[i] != '\"') {
+      target_name += source[i];
+    }
+    if (!found && !target_name.empty() && completed) {
+      std::string out_source = Load(target_name, log);
+      if (log != ERR::SUCCESS) {
+        Log::errf(log, "Something went wrong in file: \"" + file_name + "\" at character " + std::to_string(i+1) + ". Incomplete linking: \"" + target_name + "\".");
+      }
+      completed = true;
+      buffer += out_source;
+
+      target_name.clear();
+    }
+  }
+
+  return buffer;
 }
 
 inline consteval std::string_view Identifier(std::meta::info target) {

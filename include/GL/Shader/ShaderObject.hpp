@@ -19,7 +19,8 @@ private:
 public:
   ShaderObject(GLuint target, const std::filesystem::path& path) : type(target)
   {
-    std::string tmp = Load(path, log);
+    std::string tmp = Link(Load(path, log), path.string());
+
     const char* source = tmp.c_str();
 
     if (log != ERR::SUCCESS) {

@@ -16,7 +16,6 @@ private:
   bool constructed;
 
 public:
-  Display(GLFWwindow *wnd);
   Display();
   ~Display();
 

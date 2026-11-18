@@ -41,6 +41,7 @@ concept GPU_DATA =
       {t.linear}; 
       {t.quadratic};
       {t.cutOff};
+      {t.cutIn};
     }
     || // LightingMap
     requires(T t) { 
@@ -106,7 +107,8 @@ inline ERR Shader::SetUniform(const T& data) {
         SetUniform(data.constant)   != ERR::SUCCESS ||
         SetUniform(data.linear)     != ERR::SUCCESS ||
         SetUniform(data.quadratic)  != ERR::SUCCESS ||
-        SetUniform(data.cutOff)     != ERR::SUCCESS) 
+        SetUniform(data.cutOff)     != ERR::SUCCESS ||
+        SetUniform(data.cutIn)      != ERR::SUCCESS) 
     { 
       return ERR::STRUCT_NOT_FOUND_TO_SET; 
     } else {
@@ -194,7 +196,8 @@ inline ERR Shader::GetUniform(T& data) {
         GetUniform(data.constant)   != ERR::SUCCESS ||
         GetUniform(data.linear)     != ERR::SUCCESS ||
         GetUniform(data.quadratic)  != ERR::SUCCESS ||
-        GetUniform(data.cutOff)     != ERR::SUCCESS)     
+        GetUniform(data.cutOff)     != ERR::SUCCESS ||
+        GetUniform(data.cutIn)      != ERR::SUCCESS)         
     { 
       return ERR::STRUCT_NOT_FOUND_TO_GET; 
     } else {
