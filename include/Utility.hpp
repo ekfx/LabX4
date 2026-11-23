@@ -8,10 +8,9 @@
 #include <filesystem>
 #include <meta>
 #include <glm/vec3.hpp>
+#include <fstream>
 #include "Errors.hpp"
 #include "Log.hpp"
-
-
 
 inline std::string Load(const std::filesystem::path &path, ERR& log) noexcept
 {
@@ -48,6 +47,17 @@ inline std::string Load(const std::filesystem::path &path, ERR& log) noexcept
   file.close();
 }
 
+inline void CreateFile(const std::string& path, const std::string& text) {
+  std::ofstream file;
+  file.open(path);
+  if (file.is_open()) {
+    file << text;
+  } else {
+    return;
+  }
+  file.close();
+}
+
 inline std::string Link(const std::string& source, const std::string& file_name) {
   bool found = false;
   bool completed = true;
@@ -79,6 +89,9 @@ inline std::string Link(const std::string& source, const std::string& file_name)
     }
   }
 
+  static int i = 0;
+  i++;
+  CreateFile("./linkedFile" + std::to_string(i) + ".glsl", buffer);
   return buffer;
 }
 

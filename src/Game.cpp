@@ -44,7 +44,7 @@ void Game::Loading() {
     map.diffuse.value = t_cube_diffuse.Slot();
     map.specular.value = t_cube_specular.Slot();
     map.shininess.value = 16;
-    s_global.GetUniform(map);
+    s_global.GetStructure(map);
 
     light.identifier = Identifier(^^light);
     light.UpdateNames();
@@ -57,23 +57,7 @@ void Game::Loading() {
     light.cutIn.value = 0.0f;
     light.position.value = glm::vec3(-9.0f, 0.0f, 0.0f);
     light.direction.value = glm::vec3(1.0f, 0.0f, 0.0f);
-    s_global.GetUniform(light);
-
-    int j = 20;
-    for (int i = 0; i < 10; i++) {
-      mlights[i].identifier = Identifier(^^mlights);
-      mlights[i].UpdateNames(i);
-      mlights[i].diffuse.value = light.specular.value = glm::vec3(1.0f);
-      mlights[i].ambient.value = glm::vec4(0.2f);
-      mlights[i].constant.value = 1.0f;
-      mlights[i].linear.value = 0.09f;
-      mlights[i].quadratic.value = 0.32f;
-      mlights[i].cutOff.value = 1.0f;
-      mlights[i].cutIn.value = 0.0f;
-      mlights[i].position.value = glm::vec3(sin(i) * j, cos(i) * j, tan(i) * j);
-      mlights[i].direction.value = glm::vec3(0.0f, -1.0f, 0.0f);
-      s_global.GetUniform(mlights[i]);
-    }
+    s_global.GetStructure(light);
 
     ViewPos.identifier = Identifier(^^ViewPos);
     s_global.GetUniform(ViewPos);
@@ -344,12 +328,8 @@ void Game::Rendering() {
   t_cube_specular.Activate();
 
   Log::err(s_global.SetUniform(ViewPos));
-  Log::err(s_global.SetUniform(map));
-  Log::err(s_global.SetUniform(light));
-
-  for (int i = 0; i < 10; i++) {
-    Log::err(s_global.SetUniform(mlights[i]));   
-  }
+  Log::err(s_global.SetStructure(map));
+  Log::err(s_global.SetStructure(light));
 
   for (auto& m : uc_models) {
     Model.value = m;
@@ -364,7 +344,7 @@ void Game::Rendering() {
   }
 
   for (int i = -49; i < 50; i++) {
-    for (int j = -49; j < 50; j++) {
+    for (int j = -19; j < 50; j++) {
       Model.value = glm::mat4(1.0f);
       Model.value = glm::translate(Model.value, glm::vec3(i, -10.0f, j));
       Log::err(s_global.SetUniform(Model));

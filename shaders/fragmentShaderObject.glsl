@@ -1,5 +1,7 @@
 #version 460 core
 
+#define NR_LIGHTS 4
+
 // $""$ to include a extern file
 // Warning: this is a basic concatenating
 // include file system. It's jsut a way to organize
@@ -14,23 +16,28 @@ out vec4 FragColor;
 
 uniform LightingMap map;
 uniform Light light;
+uniform PointLight plight[NR_LIGHTS];
+uniform DirectionalLight dlight;
+uniform SpotLight slight;
 uniform vec3 ViewPos;
-uniform int isLight;
-uniform Light mlights[10];
 
 void main() {
-  vec3 final_color = vec3(0.0);
+  vec3 output = vec3(0.0);
+  Maps maps;
+  Directions dir;
 
-  if (isLight == 0) {
-    final_color += lightning(light, map, Normal, FragPos, ViewPos, TexCoord);
+  dir = calculate_directions(dlight.direction, FragPos, ViewPos, normalize(Normal));
+  maps.map_diffuse = texture(map.diffuse, vec2(TexCoord));
+  maps.map_specular = texture(map.specular, vec2(TexCoord));
 
-    for (int i = 0; i < 10; i++) {
-      final_color += lightning(mlights[i], map, Normal, FragPos, ViewPos, TexCoord) / 10;
-    }
+  output += directional_light(dlight, maps, dir);
+
+  for (int i = 0; i < NR_LIGHTS; i++) {
+    dir = calculate_directions(plight.position, FragPos, ViewPos, normalize(Normal));
+    output += point_light(plight, maps, dir);
   }
-  else {
-    final_color = light.specular;
-  }
 
-  FragColor = vec4(final_color, 1.0);
+  output += spot_light(slight.direction, FragPos, ViewPos, normalize(Normal));
+
+  FragColor = vec4(output, 1.0);
 }
