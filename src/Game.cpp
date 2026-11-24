@@ -64,8 +64,40 @@ void Game::Loading() {
 
     isLight.identifier = Identifier(^^isLight);
     s_global.GetUniform(isLight);
+
+    for (int i = 0; i < 4; i++)  {
+      plight[i].identifier = Identifier(^^plight);
+      plight[i].UpdateNames(i);
+      plight[i].diffuse.value = plight[i].specular.value = glm::vec3(1.0f);
+      plight[i].ambient.value = glm::vec4(0.2f);
+      plight[i].linear.value = 0.007f;
+      plight[i].quadratic.value = 0.0032f;
+      plight[i].position.value = glm::vec3(i * 5.0f, 0.0f, 0.0f);
+      s_global.GetStructure(plight[i]);
+    }
+
+    dlight.identifier = Identifier(^^dlight);
+    dlight.UpdateNames();
+    dlight.diffuse.value = dlight.specular.value = glm::vec3(1.0f);
+    dlight.ambient.value = glm::vec4(0.2f);
+    dlight.direction.value = glm::vec3(0.0f, -1.0f, 0.0f);
+    s_global.GetStructure(dlight);
+
+    slight.identifier = Identifier(^^slight);
+    slight.UpdateNames();
+    slight.diffuse.value = slight.specular.value = glm::vec3(1.0f);
+    slight.ambient.value = glm::vec4(0.2f);
+    slight.constant.value = 1.0f;
+    slight.linear.value = 0.007f;
+    slight.quadratic.value = 0.0032f;
+    slight.cutOff.value = 0.0f;
+    slight.cutIn.value = 0.0f;
+    slight.position.value = glm::vec3(-9.0f, 0.0f, 0.0f);
+    slight.direction.value = glm::vec3(1.0f, 0.0f, 0.0f);
+    s_global.GetStructure(slight);
   }
 
+  {
   a_cube.Bind();
     b_cube.Bind();
     b_cube.Data(sizeof(CUBE), CUBE, GL_STATIC_DRAW, 8);
@@ -97,7 +129,7 @@ void Game::Loading() {
     std::uniform_real_distribution<float> pos(-10.0f, 10.0f);
     Spots.push_back(glm::vec3(pos(mt), pos(mt), pos(mt)));
   }
-
+  }
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -115,33 +147,33 @@ void Game::Initialize() {
   Interface.SetDisplay([&]() {
     ImGui::Begin("Light");
       ImGui::Text("Light Configuration");
-      ImGui::ColorEdit3("Diffuse", glm::value_ptr(light.diffuse.value));
-      ImGui::ColorEdit3("Specular", glm::value_ptr(light.specular.value));
-      ImGui::ColorEdit3("Ambient", glm::value_ptr(light.ambient.value));
+      ImGui::ColorEdit3("Diffuse", glm::value_ptr(slight.diffuse.value));
+      ImGui::ColorEdit3("Specular", glm::value_ptr(slight.specular.value));
+      ImGui::ColorEdit3("Ambient", glm::value_ptr(slight.ambient.value));
 
       ImGui::NewLine();
 
       ImGui::Text("Attenuation");
-      ImGui::SliderFloat("Constant", &light.constant.value, 0.0f, 1.0f);
-      ImGui::SliderFloat("Linear", &light.linear.value, 0.0f, 0.05f);
-      ImGui::SliderFloat("Quadratic", &light.quadratic.value, 0.0f, 0.05f);
+      ImGui::SliderFloat("Constant", &slight.constant.value, 0.0f, 1.0f);
+      ImGui::SliderFloat("Linear", &slight.linear.value, 0.0f, 0.05f);
+      ImGui::SliderFloat("Quadratic", &slight.quadratic.value, 0.0f, 0.05f);
       
       ImGui::NewLine();
 
       ImGui::Text("Flashlight");
       static float cutoff;
       ImGui::SliderFloat("Cut Off (degrees)", &cutoff, 0.0f, 1.0f);
-      light.cutOff.value = cutoff;
-      ImGui::SliderFloat("Cut In (cossine)", &light.cutIn.value, 0.0f, cutoff - 0.01f);
+      slight.cutOff.value = cutoff;
+      ImGui::SliderFloat("Cut In (cossine)", &slight.cutIn.value, 0.0f, cutoff - 0.01f);
 
       ImGui::NewLine();
 
       ImGui::Text("Orientation");
-      ImGui::DragFloat3("Position", glm::value_ptr(light.position.value), 0.0f, 1.0f);
-      ImGui::DragFloat3("Direction", glm::value_ptr(light.direction.value), 0.0f, 1.0f);
+      ImGui::DragFloat3("Position", glm::value_ptr(slight.position.value), 0.0f, 1.0f);
+      ImGui::DragFloat3("Direction", glm::value_ptr(slight.direction.value), 0.0f, 1.0f);
 
       if (ImGui::Button("Reset Direction")) {
-        light.direction.value = glm::vec3(0.0f);
+        slight.direction.value = glm::vec3(0.0f);
       }
 
       if (ImGui::Button("Light on Head")) {
@@ -294,8 +326,8 @@ void Game::Processing(float frametime) {
   ViewPos.value = Cam.GetPosition(); 
 
   if (lightOnHead) {
-    light.position.value = Cam.GetPosition();
-    light.direction.value = Cam.GetFront();
+    slight.position.value = Cam.GetPosition();
+    slight.direction.value = Cam.GetFront();
   }
 
   size_t i = 0;
@@ -329,7 +361,14 @@ void Game::Rendering() {
 
   Log::err(s_global.SetUniform(ViewPos));
   Log::err(s_global.SetStructure(map));
-  Log::err(s_global.SetStructure(light));
+  Log::err(s_global.SetStructure(dlight));
+  Log::err(s_global.SetStructure(slight));
+  for (int i = 0; i < 4; i++)   {
+    Model.value = glm::translate(glm::mat4(1.0f), plight[i].position.value);
+    Log::err(s_global.SetUniform(Model));
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+    Log::err(s_global.SetStructure(plight[i]));
+  }
 
   for (auto& m : uc_models) {
     Model.value = m;
@@ -351,9 +390,9 @@ void Game::Rendering() {
       glDrawArrays(GL_TRIANGLES, 0, 36);
     }
   }
-
-
   a_cube.Unbind();
+
+  ///////////////////////////////////////////////////////////////////////
 
 
   a_sphere.Bind();
@@ -378,18 +417,6 @@ void Game::Rendering() {
     Log::err(s_global.SetUniform(Model));
     glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);   
   }
-
-  isLight.value = 1;
-  Log::err(s_global.SetUniform(isLight));
-  for (int i = 0; i < 10; i++) {
-    Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, mlights[i].position.value);
-    Model.value = glm::scale(Model.value, glm::vec3(0.15f));
-    Log::err(s_global.SetUniform(Model));
-    glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);     
-  }
-  isLight.value = 0;
-  Log::err(s_global.SetUniform(isLight));
 
   a_sphere.Unbind();
 

@@ -46,10 +46,12 @@ private:
 
   // Lighting
   GL::Light light;
-  GL::Light mlights[10];
   GL::Uniform<glm::vec3> ViewPos;
   GL::Uniform<int> isLight;
   GL::LightingMap map;
+  GL::PointLight plight[4];
+  GL::DirectionalLight dlight;
+  GL::SpotLight slight;
 
   // Interface
   Display Interface;

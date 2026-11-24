@@ -68,6 +68,7 @@ struct LightingMap {
 
 struct Maps {
   vec3 map_diffuse, map_specular;
+  float shininess;
 };
 
 // Created just to send all data once

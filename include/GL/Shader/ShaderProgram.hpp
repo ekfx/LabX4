@@ -53,29 +53,40 @@ requires(T t) {
   {t.specular}; 
   {t.shininess}; 
 }
-|| // DirectionalLight
-requires(T t) { 
-  {t.identifier};   
-  {t.direction}; 
-  {t.ambient}; 
-  {t.diffuse}; 
-  {t.specular};
-}
-|| // DirectionalLight
-requires(T t) { 
-  {t.identifier};   
-  {t.direction}; 
-  {t.ambient}; 
-  {t.diffuse}; 
-  {t.specular};
-}
-|| // PositionLight
+|| // PointLight
 requires(T t) { 
   {t.identifier};   
   {t.position}; 
   {t.ambient}; 
   {t.diffuse}; 
   {t.specular};
+  {t.constant}; 
+  {t.linear}; 
+  {t.quadratic};
+}
+|| // DirectionalLight
+requires(T t) { 
+  {t.identifier};   
+  {t.direction}; 
+  {t.ambient}; 
+  {t.diffuse}; 
+  {t.specular};
+  {t.cutIn};
+  {t.cutOff};
+}
+|| // SpotLight
+requires(T t) { 
+  {t.identifier}; 
+  {t.ambient};
+  {t.diffuse}; 
+  {t.specular}; 
+  {t.position}; 
+  {t.direction};
+  {t.constant}; 
+  {t.linear}; 
+  {t.quadratic};
+  {t.cutOff};
+  {t.cutIn};
 };
 
 
@@ -211,56 +222,62 @@ inline ERR Shader::SetStructure(const T& data) {
     } else {
       return ERR::SUCCESS;
     }
+  } else if constexpr (std::is_same_v<T, GL::PointLight>) {
+    if (SetUniform(data.position)   != ERR::SUCCESS ||
+        SetUniform(data.ambient)    != ERR::SUCCESS ||
+        SetUniform(data.diffuse)    != ERR::SUCCESS ||
+        SetUniform(data.specular)   != ERR::SUCCESS ||
+        SetUniform(data.constant)   != ERR::SUCCESS ||
+        SetUniform(data.linear)     != ERR::SUCCESS ||
+        SetUniform(data.quadratic)  != ERR::SUCCESS) 
+    { 
+      return ERR::STRUCT_NOT_FOUND_TO_SET; 
+    } else {
+      return ERR::SUCCESS;
+    }
+
+  } else if constexpr (std::is_same_v<T, GL::DirectionalLight>) {
+    if (SetUniform(data.direction)  != ERR::SUCCESS ||
+        SetUniform(data.ambient)    != ERR::SUCCESS ||
+        SetUniform(data.diffuse)    != ERR::SUCCESS ||
+        SetUniform(data.specular)   != ERR::SUCCESS ||
+        SetUniform(data.cutOff)     != ERR::SUCCESS ||
+        SetUniform(data.cutIn)      != ERR::SUCCESS) 
+    { 
+      return ERR::STRUCT_NOT_FOUND_TO_SET; 
+    } else {
+      return ERR::SUCCESS;
+    }
+
+  } else if constexpr (std::is_same_v<T, GL::SpotLight>) {
+    if (SetUniform(data.position)   != ERR::SUCCESS ||
+        SetUniform(data.direction)  != ERR::SUCCESS ||
+        SetUniform(data.ambient)    != ERR::SUCCESS ||
+        SetUniform(data.diffuse)    != ERR::SUCCESS ||
+        SetUniform(data.specular)   != ERR::SUCCESS ||
+        SetUniform(data.constant)   != ERR::SUCCESS ||
+        SetUniform(data.linear)     != ERR::SUCCESS ||
+        SetUniform(data.quadratic)  != ERR::SUCCESS ||
+        SetUniform(data.cutOff)     != ERR::SUCCESS ||
+        SetUniform(data.cutIn)      != ERR::SUCCESS) 
+    { 
+      return ERR::STRUCT_NOT_FOUND_TO_SET; 
+    } else {
+      return ERR::SUCCESS;
+    }
+
   }
+
 }
 
 template<GPU_DATA T>
 inline ERR Shader::GetUniform(T& data) {
-  if constexpr (std::is_same_v<T, GL::LightingMap>) {
-    if (GetUniform(data.diffuse)    != ERR::SUCCESS ||
-        GetUniform(data.specular)   != ERR::SUCCESS ||
-        GetUniform(data.shininess)  != ERR::SUCCESS) 
-    { 
-      return ERR::STRUCT_NOT_FOUND_TO_GET; 
-    } else {
-      return ERR::SUCCESS;
-    }  
-  } else if constexpr (std::is_same_v<T, GL::Light>) {
-    if (GetUniform(data.position)   != ERR::SUCCESS ||
-        GetUniform(data.direction)  != ERR::SUCCESS ||
-        GetUniform(data.ambient)    != ERR::SUCCESS ||
-        GetUniform(data.diffuse)    != ERR::SUCCESS ||
-        GetUniform(data.specular)   != ERR::SUCCESS ||
-        GetUniform(data.constant)   != ERR::SUCCESS ||
-        GetUniform(data.linear)     != ERR::SUCCESS ||
-        GetUniform(data.quadratic)  != ERR::SUCCESS ||
-        GetUniform(data.cutOff)     != ERR::SUCCESS ||
-        GetUniform(data.cutIn)      != ERR::SUCCESS)         
-    { 
-      return ERR::STRUCT_NOT_FOUND_TO_GET; 
-    } else {
-      return ERR::SUCCESS;
-    }  
-  } else if constexpr (std::is_same_v<T, GL::Material>) {
-
-    if (GetUniform(data.ambient)    != ERR::SUCCESS ||
-        GetUniform(data.diffuse)    != ERR::SUCCESS ||
-        GetUniform(data.specular)   != ERR::SUCCESS ||
-        GetUniform(data.shininess)  != ERR::SUCCESS ) 
-    { 
-      return ERR::STRUCT_NOT_FOUND_TO_GET; 
-    } else {
-      return ERR::SUCCESS;
-    }
+  GLint loc = glGetUniformLocation(id, data.identifier.c_str());
+  if (loc == -1) {
+    return ERR::UNIFORM_NOT_FOUND_TO_GET;
   } else {
-
-    GLint loc = glGetUniformLocation(id, data.identifier.c_str());
-    if (loc == -1) {
-      return ERR::UNIFORM_NOT_FOUND_TO_GET;
-    } else {
-      data.location = loc;
-      return ERR::SUCCESS;
-    }
+    data.location = loc;
+    return ERR::SUCCESS;
   }
 }
 
@@ -302,7 +319,52 @@ inline ERR Shader::GetStructure(T& data) {
     } else {
       return ERR::SUCCESS;
     }
+  } else if constexpr (std::is_same_v<T, GL::PointLight>) {
+    if (GetUniform(data.position)   != ERR::SUCCESS ||
+        GetUniform(data.ambient)    != ERR::SUCCESS ||
+        GetUniform(data.diffuse)    != ERR::SUCCESS ||
+        GetUniform(data.specular)   != ERR::SUCCESS ||
+        GetUniform(data.constant)   != ERR::SUCCESS ||
+        GetUniform(data.linear)     != ERR::SUCCESS ||
+        GetUniform(data.quadratic)  != ERR::SUCCESS) 
+    { 
+      return ERR::STRUCT_NOT_FOUND_TO_SET; 
+    } else {
+      return ERR::SUCCESS;
+    }
+
+  } else if constexpr (std::is_same_v<T, GL::DirectionalLight>) {
+    if (GetUniform(data.direction)  != ERR::SUCCESS ||
+        GetUniform(data.ambient)    != ERR::SUCCESS ||
+        GetUniform(data.diffuse)    != ERR::SUCCESS ||
+        GetUniform(data.specular)   != ERR::SUCCESS ||
+        GetUniform(data.cutOff)     != ERR::SUCCESS ||
+        GetUniform(data.cutIn)      != ERR::SUCCESS) 
+    { 
+      return ERR::STRUCT_NOT_FOUND_TO_SET; 
+    } else {
+      return ERR::SUCCESS;
+    }
+
+  } else if constexpr (std::is_same_v<T, GL::SpotLight>) {
+    if (GetUniform(data.position)   != ERR::SUCCESS ||
+        GetUniform(data.direction)  != ERR::SUCCESS ||
+        GetUniform(data.ambient)    != ERR::SUCCESS ||
+        GetUniform(data.diffuse)    != ERR::SUCCESS ||
+        GetUniform(data.specular)   != ERR::SUCCESS ||
+        GetUniform(data.constant)   != ERR::SUCCESS ||
+        GetUniform(data.linear)     != ERR::SUCCESS ||
+        GetUniform(data.quadratic)  != ERR::SUCCESS ||
+        GetUniform(data.cutOff)     != ERR::SUCCESS ||
+        GetUniform(data.cutIn)      != ERR::SUCCESS) 
+    { 
+      return ERR::STRUCT_NOT_FOUND_TO_SET; 
+    } else {
+      return ERR::SUCCESS;
+    }
+
   }
+
 }
 
     

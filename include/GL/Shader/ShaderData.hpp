@@ -66,12 +66,15 @@ struct DirectionalLight {
   std::string identifier; // instance identifier
   GL::Uniform<glm::vec3> direction; 
   GL::Uniform<glm::vec3> ambient, diffuse, specular;
+  GL::Uniform<float> cutOff, cutIn;
 
   void UpdateNames() {
     direction.identifier  = identifier + '.' + std::string(Identifier(^^direction));
     ambient.identifier    = identifier + '.' + std::string(Identifier(^^ambient));
     diffuse.identifier    = identifier + '.' + std::string(Identifier(^^diffuse));
     specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
+    cutOff.identifier     = identifier + '.' + std::string(Identifier(^^cutOff));
+    cutIn.identifier      = identifier + '.' + std::string(Identifier(^^cutIn));
   }
 };
 
@@ -80,12 +83,37 @@ struct PointLight {
   std::string identifier; // instance identifier
   GL::Uniform<glm::vec3> position;
   GL::Uniform<glm::vec3> ambient, diffuse, specular;
+  GL::Uniform<float> constant, linear, quadratic;
+
+  void UpdateNames(int index = -1) {
+    position.identifier   = identifier + ((index != -1) ? ("[" + std::to_string(index) + "]" + ".") : (".")) + std::string(Identifier(^^position));
+    ambient.identifier    = identifier + ((index != -1) ? ("[" + std::to_string(index) + "]" + ".") : (".")) + std::string(Identifier(^^ambient));
+    diffuse.identifier    = identifier + ((index != -1) ? ("[" + std::to_string(index) + "]" + ".") : (".")) + std::string(Identifier(^^diffuse));
+    specular.identifier   = identifier + ((index != -1) ? ("[" + std::to_string(index) + "]" + ".") : (".")) + std::string(Identifier(^^specular));
+    constant.identifier   = identifier + ((index != -1) ? ("[" + std::to_string(index) + "]" + ".") : (".")) + std::string(Identifier(^^constant));
+    linear.identifier     = identifier + ((index != -1) ? ("[" + std::to_string(index) + "]" + ".") : (".")) + std::string(Identifier(^^linear));
+    quadratic.identifier  = identifier + ((index != -1) ? ("[" + std::to_string(index) + "]" + ".") : (".")) + std::string(Identifier(^^quadratic));
+  }
+};
+
+struct SpotLight {
+  std::string identifier; // instance identifier
+  GL::Uniform<glm::vec3> position, direction;  // position or direction
+  GL::Uniform<glm::vec3> ambient, diffuse, specular;
+  GL::Uniform<float> constant, linear, quadratic, cutOff, cutIn;
 
   void UpdateNames() {
-    position.identifier  = identifier + '.' + std::string(Identifier(^^position));
+    position.identifier   = identifier + '.' + std::string(Identifier(^^position));
+    direction.identifier  = identifier + '.' + std::string(Identifier(^^direction));
     ambient.identifier    = identifier + '.' + std::string(Identifier(^^ambient));
     diffuse.identifier    = identifier + '.' + std::string(Identifier(^^diffuse));
     specular.identifier   = identifier + '.' + std::string(Identifier(^^specular));
+
+    constant.identifier   = identifier + '.' + std::string(Identifier(^^constant));
+    linear.identifier     = identifier + '.' + std::string(Identifier(^^linear));
+    quadratic.identifier  = identifier + '.' + std::string(Identifier(^^quadratic));
+    cutOff.identifier     = identifier + '.' + std::string(Identifier(^^cutOff));
+    cutIn.identifier      = identifier + '.' + std::string(Identifier(^^cutIn));
   }
 };
 

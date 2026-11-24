@@ -47,6 +47,9 @@ struct DirectionalLight {
   vec3 ambient;
   vec3 diffuse;
   vec3 specular;
+
+  float cutOff;
+  float cutIn;
 };
 
 struct SpotLight {
@@ -73,12 +76,14 @@ struct LightingMap {
 
 struct Maps {
   vec3 map_diffuse, map_specular;
+  float shininess;
 };
 
 // Created just to send all data once
 struct Directions {
   vec3 light_dir, view_dir, reflect_dir, normal, frag_pos, view_pos;
-}; ;
+};
+ ;
 float attenuationCalc(Light light, float dist) {
   return 1.0 / (light.constant + light.linear * dist + light.quadratic * (dist * dist));
 }
@@ -175,8 +180,8 @@ vec3 directional_light(DirectionalLight light, Maps maps, Directions dir) {
 
   // Lighting Functions
   ambient = light.ambient * vec3(maps.map_diffuse);
-  diffuse = diffuseCalc(light, dir.light_dir, normal) * vec3(maps.map_diffuse) * flashlight * attenuation;
-  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, map.shininess) * vec3(maps.map_specular) * flashlight * attenuation;
+  diffuse = diffuseCalc(light, dir.light_dir, dir.normal) * vec3(maps.map_diffuse) * attenuation;
+  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, maps.shininess) * vec3(maps.map_specular) * attenuation;
 
   return vec3(ambient + diffuse + specular);
 }
@@ -186,14 +191,13 @@ vec3 point_light(PointLight light, Maps maps, Directions dir) {
   vec3 specular;
   vec3 ambient;
   float attenuation;
-  float flashlight;
 
   attenuation = attenuationCalc(light, distance(dir.frag_pos, light.position));
 
   // Lighting Functions
-  ambient = light.ambient * vec3(map_diffuse);
-  diffuse = diffuseCalc(light, dir.light_dir, normal) * vec3(maps.map_diffuse) * flashlight * attenuation;
-  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, map.shininess) * vec3(maps.map_specular) * flashlight * attenuation;
+  ambient = light.ambient * vec3(maps.map_diffuse);
+  diffuse = diffuseCalc(light, dir.light_dir, dir.normal) * vec3(maps.map_diffuse) * attenuation;
+  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, maps.shininess) * vec3(maps.map_specular) * attenuation;
 
   return vec3(ambient + diffuse + specular);
 }
@@ -209,22 +213,45 @@ vec3 spot_light(SpotLight light, Maps maps, Directions dir) {
   flashlight = flashlightCalc(light, dir.light_dir);
 
   // Lighting Functions
-  ambient = light.ambient * vec3(map_diffuse);
-  diffuse = diffuseCalc(light, dir.light_dir, normal) * vec3(maps.map_diffuse) * flashlight * attenuation;
-  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, map.shininess) * vec3(maps.map_specular) * flashlight * attenuation;
+  ambient = light.ambient * vec3(maps.map_diffuse);
+  diffuse = diffuseCalc(light, dir.light_dir, dir.normal) * vec3(maps.map_diffuse) * flashlight * attenuation;
+  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, maps.shininess) * vec3(maps.map_specular) * flashlight * attenuation;
 
   return vec3(ambient + diffuse + specular);
 }
 
-Directions calculate_directions(vec3 light_position, vec3 frag_pos, vec3 view_pos, vec3 normal) {
+vec3 spot_light(Light light, Maps maps, Directions dir) {
+  vec3 diffuse;
+  vec3 specular;
+  vec3 ambient;
+  float attenuation;
+  float flashlight;
+
+  attenuation = attenuationCalc(light, distance(dir.frag_pos, light.position));
+  flashlight = flashlightCalc(light, dir.light_dir);
+
+  // Lighting Functions
+  ambient = light.ambient * vec3(maps.map_diffuse);
+  diffuse = diffuseCalc(light, dir.light_dir, dir.normal) * vec3(maps.map_diffuse) * flashlight * attenuation;
+  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, maps.shininess) * vec3(maps.map_specular) * flashlight * attenuation;
+
+  return vec3(ambient + diffuse + specular);
+}
+
+Directions calculate_directions(vec4 light_position, vec3 frag_pos, vec3 view_pos, vec3 normal) {
   Directions dir;
-  dir.light_dir = normalize(light_position - frag_pos);
-  dir.reflect_dir = reflect(-dir.lightDir, normal);
+  if (light_position.w != 0.0)
+    dir.light_dir = normalize(vec3(light_position) - frag_pos);
+  else
+    dir.light_dir = normalize(vec3(-light_position));
+
+  dir.reflect_dir = reflect(-dir.light_dir, normal);
   dir.view_dir = normalize(view_pos - frag_pos);
   dir.normal = normal;
   dir.view_pos = view_pos;
   return dir;
-};
+}
+ ;
 
 in vec3 TexCoord;
 in vec3 Normal;
@@ -239,22 +266,23 @@ uniform SpotLight slight;
 uniform vec3 ViewPos;
 
 void main() {
-  vec3 output = vec3(0.0);
+  vec3 outcolor = vec3(0.0);
   Maps maps;
   Directions dir;
 
-  dir = calculate_directions(dlight.direction, FragPos, ViewPos, normalize(Normal));
-  maps.map_diffuse = texture(map.diffuse, vec2(TexCoord));
-  maps.map_specular = texture(map.specular, vec2(TexCoord));
+  dir = calculate_directions(vec4(dlight.direction, 0.0), FragPos, ViewPos, normalize(Normal));
+  maps.map_diffuse = vec3(texture(map.diffuse, vec2(TexCoord)));
+  maps.map_specular = vec3(texture(map.specular, vec2(TexCoord)));
+  maps.shininess = map.shininess;
 
-  output += directional_light(dlight, maps, dir);
-
-  for (int i = 0; i < NR_LIGHTS; i++) {
-    dir = calculate_directions(plight.position, FragPos, ViewPos, normalize(Normal));
-    output += point_light(plight, maps, dir);
-  }
-
-  output += spot_light(slight.direction, FragPos, ViewPos, normalize(Normal));
-
-  FragColor = vec4(output, 1.0);
+  //outcolor += directional_light(dlight, maps, dir);
+  /*
+                  for (int i = 0; i < NR_LIGHTS; i++) {
+                    dir = calculate_directions(plight[i].position, FragPos, ViewPos, normalize(Normal));
+                    outcolor += point_light(plight[i], maps, dir);
+                  }
+          */
+  dir = calculate_directions(vec4(slight.position, 1.0), FragPos, ViewPos, normalize(Normal));
+  outcolor += spot_light(slight, maps, dir);
+  FragColor = vec4(outcolor, 1.0);
 }
