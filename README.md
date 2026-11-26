@@ -1,6 +1,6 @@
-![v1.6](assets/checkpoints/v1.6.png)
+![v1.7-3](assets/checkpoints/v1.7-3.png)
 
-# LabX4
+# LabX4 (Finished)
 A Laboratory Series that I started 9/21/2026. Inspired in S.T.A.L.K.E.R. acronyms for the lore experiments, I used it to create a linear progress between my learning in Compute Graphics, Physics, Low-level, machine understanding, memory, CPU and Cache, GPU, RAM and others.
 
 This not offers a product perfectly and it isn't my goal with that series. Check below to know more about that project series.
@@ -99,3 +99,13 @@ v1.5:
 
 v1.6:
 ![v1.6](assets/checkpoints/v1.6.png)
+
+---
+
+v1.7 (All Images):
+![v1.7](assets/checkpoints/v1.7.png)
+![v1.7-1](assets/checkpoints/v1.7-1.png)
+![v1.7-2](assets/checkpoints/v1.7-2.png)
+![v1.7-3](assets/checkpoints/v1.7-3.png)
+![v1.7-4](assets/checkpoints/v1.7-4.png)
+

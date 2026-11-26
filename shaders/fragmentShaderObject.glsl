@@ -20,32 +20,27 @@ uniform PointLight plight[NR_LIGHTS];
 uniform DirectionalLight dlight;
 uniform SpotLight slight;
 uniform vec3 ViewPos;
-uniform int isLight;
 
 void main() {
   vec3 outcolor = vec3(0.0);
 
-  if (isLight == 0) {
-    Maps maps;
-    Directions dir;
+  Maps maps;
+  Directions dir;
 
-    dir = calculate_directions(vec4(dlight.direction, 0.0), FragPos, ViewPos, normalize(Normal));
-    maps.map_diffuse = vec3(texture(map.diffuse, vec2(TexCoord)));
-    maps.map_specular = vec3(texture(map.specular, vec2(TexCoord)));
-    maps.shininess = map.shininess;
+  dir = calculate_directions(vec4(dlight.direction, 0.0), FragPos, ViewPos, normalize(Normal));
+  maps.map_diffuse = vec3(texture(map.diffuse, vec2(TexCoord)));
+  maps.map_specular = vec3(texture(map.specular, vec2(TexCoord)));
+  maps.shininess = map.shininess;
 
-    //outcolor += directional_light(dlight, maps, dir);
+  outcolor += directional_light(dlight, maps, dir);
 
-    for (int i = 0; i < NR_LIGHTS; i++) {
-      dir = calculate_directions(vec4(plight[i].position, 1.0), FragPos, ViewPos, normalize(Normal));
-      outcolor += point_light(plight[i], maps, dir);
-    }
-
-    //dir = calculate_directions(vec4(slight.position, 1.0), FragPos, ViewPos, normalize(Normal));
-    //Soutcolor += spot_light(slight, maps, dir);
-  } else {
-    outcolor = vec3(1.0);
+  for (int i = 0; i < NR_LIGHTS; i++) {
+    dir = calculate_directions(vec4(plight[i].position, 1.0), FragPos, ViewPos, normalize(Normal));
+    outcolor += point_light(plight[i], maps, dir);
   }
+
+  dir = calculate_directions(vec4(slight.position, 1.0), FragPos, ViewPos, normalize(Normal));
+  outcolor += spot_light(slight, maps, dir);
 
   FragColor = vec4(outcolor, 1.0);
 }

@@ -25,6 +25,7 @@ private:
   // Global
   GL::Constant<glm::mat4> Model, View, Projection;
   GL::Shader s_global;
+  GL::Shader s_light;
 
   // Cube
   GL::VertexBufferObject b_cube;
@@ -46,11 +47,12 @@ private:
 
   // Lighting
   GL::Uniform<glm::vec3> ViewPos;
-  GL::Uniform<int> isLight;
+  GL::Uniform<glm::vec3> LightColor;
   GL::LightingMap map;
   GL::PointLight plight[4];
   GL::DirectionalLight dlight;
   GL::SpotLight slight;
+  glm::vec3 background_color;
 
   // Interface
   Display Interface;

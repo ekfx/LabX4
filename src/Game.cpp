@@ -39,6 +39,21 @@ void Game::Loading() {
   }
 
   {
+    GL::ShaderObject vert(GL_VERTEX_SHADER, "shaders/lightVertexShader.glsl");
+    if (vert.Log() != ERR::SUCCESS) Log::errf(vert.Log(), vert.Info());
+
+    GL::ShaderObject frag(GL_FRAGMENT_SHADER, "shaders/lightFragmentShader.glsl");
+    if (frag.Log() != ERR::SUCCESS) Log::errf(frag.Log(), frag.Info());
+
+    s_light.Attach(vert);
+    s_light.Attach(frag);
+    auto err = s_light.Link();
+    if (err != ERR::SUCCESS) Log::errf(err, s_light.Info());
+    s_light.Detach(vert);
+    s_light.Detach(frag);
+  }
+
+  {
     map.identifier = Identifier(^^map);
     map.UpdateNames();
     map.diffuse.value = t_cube_diffuse.Slot();
@@ -49,14 +64,14 @@ void Game::Loading() {
     ViewPos.identifier = Identifier(^^ViewPos);
     s_global.GetUniform(ViewPos);
 
-    isLight.identifier = Identifier(^^isLight);
-    s_global.GetUniform(isLight);
+    LightColor.identifier = Identifier(^^LightColor);
+    s_light.GetUniform(LightColor);
 
     for (int i = 0; i < 4; i++)  {
       plight[i].identifier = Identifier(^^plight);
       plight[i].UpdateNames(i);
       plight[i].diffuse.value = plight[i].specular.value = glm::vec3(1.0f);
-      plight[i].ambient.value = glm::vec4(0.1f);
+      plight[i].ambient.value = glm::vec4(0.0f);
       plight[i].constant.value = 1.0f;
       plight[i].linear.value = 0.007f;
       plight[i].quadratic.value = 0.0032f;
@@ -66,15 +81,15 @@ void Game::Loading() {
 
     dlight.identifier = Identifier(^^dlight);
     dlight.UpdateNames();
-    dlight.diffuse.value = dlight.specular.value = glm::vec3(1.0f);
-    dlight.ambient.value = glm::vec4(0.2f);
+    dlight.diffuse.value = dlight.specular.value = glm::vec3(0.001f);
+    dlight.ambient.value = glm::vec4(0.0f);
     dlight.direction.value = glm::vec3(0.0f, -1.0f, 0.0f);
     s_global.GetStructure(dlight);
 
     slight.identifier = Identifier(^^slight);
     slight.UpdateNames();
     slight.diffuse.value = slight.specular.value = glm::vec3(1.0f);
-    slight.ambient.value = glm::vec4(0.2f);
+    slight.ambient.value = glm::vec4(0.0f);
     slight.constant.value = 1.0f;
     slight.linear.value = 0.007f;
     slight.quadratic.value = 0.0032f;
@@ -127,7 +142,6 @@ void Game::Loading() {
 void Game::Initialize() {
   glfwSwapInterval(0);
   Loading();
-  glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
   glEnable(GL_DEPTH_TEST); 
   glEnable(GL_MULTISAMPLE);
 
@@ -138,11 +152,18 @@ void Game::Initialize() {
       ImGui::Text("Each Position");
       for (int i = 0; i < 4; i++) {
         ImGui::SliderFloat3(std::string("Position " + std::to_string(i+1)).c_str(), glm::value_ptr(plight[i].position.value), -50.0f, 50.0f);
+        ImGui::SliderFloat3(std::string("Diffuse " + std::to_string(i+1)).c_str(), glm::value_ptr(plight[i].diffuse.value), 0.0f, 1.0f);
+        ImGui::SliderFloat3(std::string("Specular " + std::to_string(i+1)).c_str(), glm::value_ptr(plight[i].specular.value), 0.0f, 1.0f);
+        ImGui::NewLine();
       }
       
     ImGui::End();
 
     ImGui::Begin("Light");
+      ImGui::Text("Background Color");
+      ImGui::ColorEdit3("Background", glm::value_ptr(background_color));
+      ImGui::NewLine();
+
       ImGui::Text("Light Configuration");
       ImGui::ColorEdit3("Diffuse", glm::value_ptr(slight.diffuse.value));
       ImGui::ColorEdit3("Specular", glm::value_ptr(slight.specular.value));
@@ -316,6 +337,8 @@ void Game::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void Game::Processing(float frametime) {
+  glClearColor(background_color.r, background_color.g, background_color.b, 1.0f);
+
   Cam.Update(AspectRatio());
   View.value = Cam.GetView();
   Projection.value = Cam.GetProjection();
@@ -361,9 +384,6 @@ void Game::Rendering() {
   Log::err(s_global.SetStructure(dlight));
   Log::err(s_global.SetStructure(slight));
   for (int i = 0; i < 4; i++)   {
-    Model.value = glm::translate(glm::mat4(1.0f), plight[i].position.value);
-    Log::err(s_global.SetUniform(Model));
-    glDrawArrays(GL_TRIANGLES, 0, 36);
     Log::err(s_global.SetStructure(plight[i]));
   }
 
@@ -378,7 +398,7 @@ void Game::Rendering() {
     Log::err(s_global.SetUniform(Model));
     glDrawArrays(GL_TRIANGLES, 0, 36);
   }
-
+/*
   for (int i = -49; i < 50; i++) {
     for (int j = -49; j < 50; j++) {
       Model.value = glm::mat4(1.0f);
@@ -387,39 +407,40 @@ void Game::Rendering() {
       glDrawArrays(GL_TRIANGLES, 0, 36);
     }
   }
+*/
   a_cube.Unbind();
 
   ///////////////////////////////////////////////////////////////////////
 
 
   a_sphere.Bind();
-  s_global.Use();
-  s_global.SetUniform(Projection);
-  s_global.SetUniform(View);
+  s_light.Use();
+  s_light.SetUniform(Projection);
+  s_light.SetUniform(View);
 
-  isLight.value = 1;
-  Log::err(s_global.SetUniform(isLight));
   if (!lightOnHead) {
+    LightColor.value = slight.diffuse.value;
+    Log::err(s_light.SetUniform(LightColor));
     Model.value = glm::mat4(1.0f);
     Model.value = glm::translate(Model.value, glm::vec3(slight.position.value));
-    Log::err(s_global.SetUniform(Model));
+    Log::err(s_light.SetUniform(Model));
     glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);
   } 
 
 
 
   for (int i = 0; i < 4; i++)   {
+    LightColor.value = plight[i].diffuse.value;
+    Log::err(s_light.SetUniform(LightColor));
     Model.value = glm::translate(glm::mat4(1.0f), plight[i].position.value);
-    Log::err(s_global.SetUniform(Model));
+    Model.value = glm::scale(Model.value, glm::vec3(0.25f));
+    Log::err(s_light.SetUniform(Model));
     glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);   
   }
 
-  isLight.value = 0;
-  Log::err(s_global.SetUniform(isLight));
-
   for (auto& m : us_models) {
     Model.value = m;
-    Log::err(s_global.SetUniform(Model));
+    Log::err(s_light.SetUniform(Model));
     glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);   
   }
 

@@ -12,7 +12,7 @@ out vec3 Normal;
 out vec3 TexCoord;
 
 void main() {
-  gl_Position = Projection * View * Model * vec4(aPos, 1.0f);
+  gl_Position = Projection * View * Model * vec4(aPos, 1.0);
   FragPos = vec3(Model * vec4(aPos, 1.0));
   Normal = mat3(Model) * aNormal;
   TexCoord = aTex;
