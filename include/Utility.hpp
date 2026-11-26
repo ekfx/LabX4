@@ -89,9 +89,6 @@ inline std::string Link(const std::string& source, const std::string& file_name)
     }
   }
 
-  static int i = 0;
-  i++;
-  CreateFile("./linkedFile" + std::to_string(i) + ".glsl", buffer);
   return buffer;
 }
 

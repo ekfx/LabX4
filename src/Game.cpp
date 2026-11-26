@@ -46,19 +46,6 @@ void Game::Loading() {
     map.shininess.value = 16;
     s_global.GetStructure(map);
 
-    light.identifier = Identifier(^^light);
-    light.UpdateNames();
-    light.diffuse.value = light.specular.value = glm::vec3(1.0f);
-    light.ambient.value = glm::vec4(0.2f);
-    light.constant.value = 1.0f;
-    light.linear.value = 0.007f;
-    light.quadratic.value = 0.0032f;
-    light.cutOff.value = 0.0f;
-    light.cutIn.value = 0.0f;
-    light.position.value = glm::vec3(-9.0f, 0.0f, 0.0f);
-    light.direction.value = glm::vec3(1.0f, 0.0f, 0.0f);
-    s_global.GetStructure(light);
-
     ViewPos.identifier = Identifier(^^ViewPos);
     s_global.GetUniform(ViewPos);
 
@@ -69,10 +56,11 @@ void Game::Loading() {
       plight[i].identifier = Identifier(^^plight);
       plight[i].UpdateNames(i);
       plight[i].diffuse.value = plight[i].specular.value = glm::vec3(1.0f);
-      plight[i].ambient.value = glm::vec4(0.2f);
+      plight[i].ambient.value = glm::vec4(0.1f);
+      plight[i].constant.value = 1.0f;
       plight[i].linear.value = 0.007f;
       plight[i].quadratic.value = 0.0032f;
-      plight[i].position.value = glm::vec3(i * 5.0f, 0.0f, 0.0f);
+      plight[i].position.value = glm::vec3(-40.0f + (i * 20.0f), 0.0f, 20.0f);
       s_global.GetStructure(plight[i]);
     }
 
@@ -145,6 +133,15 @@ void Game::Initialize() {
 
   Interface.Start(GetWindow());
   Interface.SetDisplay([&]() {
+    ImGui::Begin("Multiple Lights");
+
+      ImGui::Text("Each Position");
+      for (int i = 0; i < 4; i++) {
+        ImGui::SliderFloat3(std::string("Position " + std::to_string(i+1)).c_str(), glm::value_ptr(plight[i].position.value), -50.0f, 50.0f);
+      }
+      
+    ImGui::End();
+
     ImGui::Begin("Light");
       ImGui::Text("Light Configuration");
       ImGui::ColorEdit3("Diffuse", glm::value_ptr(slight.diffuse.value));
@@ -383,7 +380,7 @@ void Game::Rendering() {
   }
 
   for (int i = -49; i < 50; i++) {
-    for (int j = -19; j < 50; j++) {
+    for (int j = -49; j < 50; j++) {
       Model.value = glm::mat4(1.0f);
       Model.value = glm::translate(Model.value, glm::vec3(i, -10.0f, j));
       Log::err(s_global.SetUniform(Model));
@@ -399,15 +396,23 @@ void Game::Rendering() {
   s_global.Use();
   s_global.SetUniform(Projection);
   s_global.SetUniform(View);
+
+  isLight.value = 1;
+  Log::err(s_global.SetUniform(isLight));
   if (!lightOnHead) {
-    isLight.value = 1;
-    Log::err(s_global.SetUniform(isLight));
     Model.value = glm::mat4(1.0f);
-    Model.value = glm::translate(Model.value, glm::vec3(light.position.value));
+    Model.value = glm::translate(Model.value, glm::vec3(slight.position.value));
     Log::err(s_global.SetUniform(Model));
     glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);
-    isLight.value = 0;
   } 
+
+
+
+  for (int i = 0; i < 4; i++)   {
+    Model.value = glm::translate(glm::mat4(1.0f), plight[i].position.value);
+    Log::err(s_global.SetUniform(Model));
+    glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);   
+  }
 
   isLight.value = 0;
   Log::err(s_global.SetUniform(isLight));

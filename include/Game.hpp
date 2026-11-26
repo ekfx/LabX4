@@ -45,7 +45,6 @@ private:
   glm::mat4 uc_buf, us_buf;
 
   // Lighting
-  GL::Light light;
   GL::Uniform<glm::vec3> ViewPos;
   GL::Uniform<int> isLight;
   GL::LightingMap map;
