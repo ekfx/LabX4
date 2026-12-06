@@ -41,8 +41,6 @@ First download the packages, I'm using MSYS2 UCRT:
 ```bash
 pacman -S mingw-w64-ucrt-x86_64-glm mingw-w64-ucrt-x86_64-assimp mingw-w64-ucrt-x86_64-glfw mingw-w64-ucrt-x86_64-ninja
 ```
-```
-```
 
 You can use the CMake commands to compile, I didn't make a toolchain for Windows out of laziness indeed.
 ```bash
