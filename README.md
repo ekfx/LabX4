@@ -5,27 +5,6 @@ A Laboratory Series that I started 9/21/2026. Inspired in S.T.A.L.K.E.R. acronym
 
 This not offers a product perfectly and it isn't my goal with that series. Check below to know more about that project series.
 
-### How it works
-If you aren't a S.T.A.L.K.E.R.'s fan, I will briefly explain: in the game we start at the Cordon going to the Zone (is a new nature that happened with another explosion at CNPP and came with many new artefacts, mutants et cetera), this is like a tutorial, an "Welcome" from the Zone, later we reach the LabX laboratories, which was made to learn and create with the newest nature that they discovered: the Zone as a entity. With that you can imagine how this works.
-
-I already started at LabX0, and this was the most less game inspired, because I was just creating my environment to program on Linux (I use Arch Linux now!); the others like LabX1, LabX2, LabX3 was actually more a recap from the beginning of the site learnopengl.com. Now I am at LabX4 and progressing at the concepts that the course presented.
-
-### Plans to the future (LabX18)
-I was planning to limit to LabX18 as in the game, maybe I would need that, but this is the goal. Remember that it can be changed in the future. I gonna follow the Shadow Of Chernobyl circuit:
-1. Cordon (already made)
-2. Military Bridge (already made)
-3. Garbage (already made)
-4. Agropom (already made)
-5. Underground Agropom and the Strelok refuge (already made)
-6. 100's Rads Bar (halfway here, if you are a fan you will understand)
-7. LabXs (not detailed, but I will pass through)
-8. LabX18 (Advanced OpenGL)
-9. Red Forest (Advanced Lighting until Guest Articles)
-10. Brain Scorcher (multiple projects and games to consolidate it all, also learn about memory like Data-Oriented Design)
-11. Pripyat (starting in Vulkan)
-12. CNPP (translate some OpenGL codes to Vulkan to learn and create Games and Renders with)
-13. Clear Sky Post (next Chapter, I don't know what do here)
-
 # About the Code
 Some instructions to know about the code and compile.
 
@@ -58,6 +37,13 @@ Some instructions to know about the code and compile.
 * Clock
 
 ### How to compile
+First download the packages, I'm using MSYS2 UCRT:
+```bash
+pacman -S mingw-w64-ucrt-x86_64-glm mingw-w64-ucrt-x86_64-assimp mingw-w64-ucrt-x86_64-glfw mingw-w64-ucrt-x86_64-ninja
+```
+```
+```
+
 You can use the CMake commands to compile, I didn't make a toolchain for Windows out of laziness indeed.
 ```bash
 mkdir build && cmake -S . && cmake -B build && cmake --build build && ./build/LaX4
